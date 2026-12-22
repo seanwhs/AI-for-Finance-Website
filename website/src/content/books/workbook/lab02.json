@@ -1,0 +1,166 @@
+{
+  "id": "lab02",
+  "number": 2,
+  "title": "Lab 2 — The Data Pipeline and the Quality Gate",
+  "companionChapter": "Chapter 3",
+  "objective": "Build the OHLCV fetch pipeline with provenance, implement the five-check quality gate, and — crucially — break a dataset on purpose so you can recognize dirty data from the inside.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab2-check",
+      "title": "Lab 2 — pipeline ready",
+      "items": [
+        "sentinel/data/fetch_prices.py written with retries + backoff",
+        "prices.parquet saved with fetched-at provenance line",
+        "sentinel/data/quality_gate.py implements all five checks",
+        "Gate run passes on the clean panel",
+        "sentinel/data/add_features.py produces features.parquet",
+        "Deliberately-dirty panel (lab fixture) FAILS the gate — and you can say which check caught it"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex2-1",
+      "points": 30,
+      "prompt": "Fetch the five-ticker panel (train+test window), run the quality gate, and save features.parquet. Report: row counts per ticker and the fetched-at timestamp."
+    },
+    {
+      "t": "exercise",
+      "id": "ex2-2",
+      "points": 25,
+      "prompt": "Explain, in one sentence each, why each of the five gate checks exists. Then add a sixth check of your own design that the five do not cover."
+    },
+    {
+      "t": "exercise",
+      "id": "ex2-3",
+      "points": 25,
+      "prompt": "Lookahead hunt: Chapter 3's add_features.py computes each indicator with rolling or ewm windows. For each of the six features, state why it cannot see the future. Find and fix the ONE subtle exception if any exists."
+    },
+    {
+      "t": "exercise",
+      "id": "ex2-4",
+      "points": 20,
+      "prompt": "Feature fluency: given a close series of [100, 102, 101, 104, 103] (sample data), compute RSI by hand for the last bar using a 4-period window instead of 14. Show your arithmetic."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg2-1",
+      "scenario": "Your gate fails on a 'clean' dataset your teammate swears by. The gate output says: AssertionError: high violated. Inspect the code and the sample rows; find the actual problem.",
+      "code": "# sample rows from prices.parquet (SAMPLE DATA)\n#           date    open   high    low  close   volume\n# 2021-03-01  100.0  101.2   99.4  100.8  1_240_000\n# 2021-03-02  100.8  100.5  100.1  100.2    860_000\n# 2021-03-03  100.2  101.0  100.3  101.0    910_000\n\ndef buggy_check(panel):\n    return (panel[\"high\"] >= panel[[\"open\", \"close\"]].max(axis=1)).all()",
+      "questions": [
+        "Which row is broken, and what does that imply about the data's source?",
+        "Why is an assertion the right response, and what would have happened without the gate?"
+      ],
+      "answer": [
+        "Row 2021-03-02 lists high=100.5 which is BELOW its open of 100.8 — the bar is internally inconsistent (high must be at least the open). This pattern usually means a bad feed row, a partially-written file, or columns misaligned by an earlier merge (for example a left/right column swap or an off-by-one in a manual CSV edit). The fix is upstream: re-fetch that date range from the source and let the gate re-verify. Never 'repair' by editing the bar to satisfy the assertion — that fabricates market data.",
+        "The assertion is right because a violated OHLC relationship invalidates every downstream computation silently — returns, indicators, backtests would all inherit the lie. Without the gate, the pipeline would have 'succeeded' and produced a features file nobody would ever suspect; with it, the failure is loud, dated, and fixable. That is golden rule five — make uncertainty visible — applied to data engineering."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Architecture Worksheet"
+    },
+    {
+      "t": "worksheet",
+      "id": "ws2-1",
+      "title": "Design your data flow",
+      "fields": [
+        {
+          "label": "Sources",
+          "prompt": "Which price source(s) and news source(s) will your pipeline use, and what is the fallback when each is down?"
+        },
+        {
+          "label": "Quality gate",
+          "prompt": "List the checks your pipeline will enforce BEFORE any modeling, and whether each is an assertion (stop) or a warning (flag)."
+        },
+        {
+          "label": "Provenance",
+          "prompt": "Where is fetched-at, source, and row-count recorded for each artifact?"
+        },
+        {
+          "label": "Failure story",
+          "prompt": "When the gate fails at 6 a.m., who gets paged and what is the first command they run?"
+        }
+      ],
+      "answer": "Model answer (compare structure, not wording): Sources — yfinance daily bars with a rate-limit-aware retry; news from an RSS/paper feed with a recorded fixture fallback. Gate — assert on missing values, positivity, OHLC coherence, unique ascending dates, return plausibility; warn (don't stop) on unusual volume outliers pending human review. Provenance — every save writes a sidecar log line (artifact, source, fetched-at UTC, rows) to reports/provenance.jsonl. Failure story — the on-call analyst gets the failing check and date; first command is to re-run the fetch for the failing window and diff row counts; second is the gate again; no modeling starts until green."
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key (remaining exercises)"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 2.1"
+    },
+    {
+      "t": "p",
+      "text": "Run python -m sentinel.data.fetch_prices then the gate, then add_features. Typical sample result: about 252 bars per ticker per year over 2019-01-01..2021-12-31 — roughly 780 trading bars each (756-780 depending on holidays). Your numbers will differ slightly; what must be identical is that the gate passed BEFORE features were written, and that reports/provenance.jsonl has the fetched-at line."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 2.2"
+    },
+    {
+      "t": "p",
+      "text": "Missing-values check: a NaN silently propagates through every indicator and optimizer step. Positivity: zero/negative prices are data errors that would explode log/percentage math. OHLC coherence: a bar whose high is below its open is internally impossible and signals upstream corruption. Unique ascending dates: duplicates double-weight days and breaks bar-aligned joins. Return plausibility: |return| > 40% in a day is almost always an unadjusted split or gap, not the market. Sixth-check examples that earn credit: volume positivity (non-negative), calendar completeness (no unexpected missing sessions vs the exchange calendar), or per-ticker timestamp alignment."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 2.3"
+    },
+    {
+      "t": "p",
+      "text": "ret_1d uses diff of past closes — safe. ma_10/ma_50: rolling mean ending at today uses today's close, which is knowable at close time when the agent trades at the close — safe under our daily convention (state the convention!). macd uses ewm(span=...) causal filter — safe. rsi_14: rolling 14 of past gains/losses — safe. boll_ub/lb and vol_20: rolling 20 std — safe. The subtle exception worth hunting: none in the book's code — but if you wrote YOUR version using a centered window (rolling(14, center=True)) or a shift(-1) anywhere, that is the bug; any minus-one shift is a future peek. Credit goes to articulating the daily-bar decision-time convention: features computed from data up to and including the trading close, actions executed at that same close."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 2.4"
+    },
+    {
+      "t": "p",
+      "text": "Period 4 window on closes [100, 102, 101, 104, 103]: deltas are +2, −1, +3, −1. Average gain = (2 + 3)/4 = 1.25; average loss = (1 + 1)/4 = 0.50; RS = 1.25/0.50 = 2.5; RSI = 100 − 100/(1 + 2.5) = 100 − 28.57 = 71.43. Interpretation: mildly stretched to the upside, nowhere near the 70-line 'overbought' folklore zone that shorter windows love to flirt with — a good reminder that RSI period changes the meaning of the thresholds."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 2 rubric",
+      "rows": [
+        [
+          "Pipeline",
+          "Fetch + features run end to end",
+          "Can explain each gate check's existence",
+          "Has designed a gate for a NEW data domain (e.g. credit spreads)"
+        ],
+        [
+          "Lookahead discipline",
+          "All features backward-looking",
+          "Can state the decision-time convention precisely",
+          "Catches centered/shifted-window bugs in unfamiliar code"
+        ],
+        [
+          "Incident readiness",
+          "Gate fails loudly on the dirty fixture",
+          "Can narrate the failure story (who, what, first command)",
+          "Has wired the gate + provenance into scheduled runs"
+        ]
+      ]
+    }
+  ],
+  "cartoon": "cartoon-garbage-in.png",
+  "cartoonCaption": "Figure L2.1 — The wheelbarrow lesson: no gate, no mercy."
+}

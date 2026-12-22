@@ -1,0 +1,127 @@
+{
+  "id": "lab08",
+  "number": 8,
+  "title": "Lab 8 — Metrics and the Five-Seed Rule",
+  "companionChapter": "Chapter 9",
+  "objective": "Derive the three portfolio metrics by hand, then run a five-seed comparison table that reports spreads rather than anecdotes — the deliverable format every later review will expect.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab8-check",
+      "title": "Lab 8 — evaluation rigorous",
+      "items": [
+        "Metrics derived by hand on a toy series before running code",
+        "sentinel/backtest/metrics.py implemented and hand-checks pass",
+        "Five seeds run for PPO, A2C, DQN (and baseline computed per seed window)",
+        "Spread table produced (mean ± spread), not single numbers",
+        "Buy-and-hold baseline computed on identical windows with identical costs"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex8-1",
+      "points": 30,
+      "prompt": "By hand (sample series): account values [100, 102, 101, 105, 103, 107]. Compute total return, max drawdown (show the peak series), and Sharpe (report the per-step returns you use; annualize by √252 for the exercise even though six steps is far too few to be meaningful — say why in one sentence)."
+    },
+    {
+      "t": "exercise",
+      "id": "ex8-2",
+      "points": 25,
+      "prompt": "Implement metrics.py from the hand-derived formulas ONLY, then verify against the toy series. Report code-vs-hand differences (must be zero to rounding)."
+    },
+    {
+      "t": "exercise",
+      "id": "ex8-3",
+      "points": 30,
+      "prompt": "Five-seed run: for each algorithm, run seeds [11, 23, 37, 41, 53] on the same config. Produce the spread table: mean Sharpe ± half-range, worst-seed max drawdown. Which algorithm would you advance, and in one sentence, why that answer is NOT 'the highest mean Sharpe'?"
+    },
+    {
+      "t": "exercise",
+      "id": "ex8-4",
+      "points": 15,
+      "prompt": "A stakeholder quotes your PPO result as '92% of the baseline's return with 30% less drawdown' using your best seed. Write the three-sentence correction you send back."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg8-1",
+      "scenario": "Two engineers compute Sharpe on the same account series and get 0.92 vs 1.84 — exactly double. Both insist their code is right. Find it.",
+      "code": "# engineer A\nrets = account.pct_change().dropna()\nsharpe_a = rets.mean() / rets.std()\n# engineer B\nrets = account.diff().dropna()\nsharpe_b = rets.mean() / rets.std()",
+      "questions": [
+        "What is the mathematical difference between the two lines?",
+        "Which is correct for an ACCOUNT-VALUE series, and when would the other be right?"
+      ],
+      "answer": [
+        "A computes returns (relative changes: (V_t − V_t−1)/V_t−1); B computes absolute P&L differences. For a series whose LEVEL GROWS over time (account value compounding), absolute differences have a mean that scales with the level — later periods contribute larger raw dollars — inflating the ratio; dividing mean-diff by std-of-diff is in dollar units, not return units. Hence B's doubled Sharpe: the compounding level inflates the numerator faster than the noise.",
+        "A is correct for account-value series: Sharpe is defined on returns, and pct_change() yields them in the right units (then annualize by √252). B's version is appropriate only when the series is already stationary in dollars — e.g. per-period P&L of a market-neutral book with constant capital, where dollar units are the natural risk unit. The lab's lesson: metrics are unit-sensitive; write the unit above every formula, as Chapter 9's metrics.py docstring does."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 8.1"
+    },
+    {
+      "t": "p",
+      "text": "Total return = 107/100 − 1 = +7.0%. Peak series (running max): [100, 102, 102, 105, 105, 107]; drawdowns: [0, 0, −1/102=−0.98%, 0, −2/105=−1.90%, 0]; max drawdown = −1.90% (worst at index 4). Returns: +2%, −0.98%, +3.96%, −1.90%, +3.88%; mean = 1.392%, std = 2.598% (population, n−1 or n both accepted if stated); per-step Sharpe = 0.536; annualized = 0.536 × √252 ≈ 8.51. The one-sentence caveat: six points make the annualization a scale-up of almost pure noise — annualized Sharpe is only meaningful when computed over daily data across months, which is why the real runs use a year of bars."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 8.3"
+    },
+    {
+      "t": "p",
+      "text": "Sample-data table (your seeds will differ; the FORMAT is graded): PPO Sharpe 0.78 ± 0.14, worst-seed MDD −16.8%; A2C 0.71 ± 0.22, worst MDD −19.2%; DQN 0.52 ± 0.31, worst MDD −21.4%. Advance decision credit: 'PPO — highest mean AND the tightest spread AND the shallowest worst-case drawdown; the spread matters because a mean built on one lucky seed is not a mean at all.' The forbidden answer is selecting on mean alone: a strategy that swings from brilliant to bankrupt across seeds is a coin, not a policy."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 8.4"
+    },
+    {
+      "t": "p",
+      "text": "Model correction: (1) 'That figure comes from our single best seed — seed 37 of five — and best-of-N is a biased estimator: selected after seeing results, it overstates the typical run.' (2) 'Across all five seeds the spread is 0.78 ± 0.14 Sharpe with worst-case drawdown −16.8%; the honest claim is the spread, not the peak.' (3) 'Happy to walk through the run ledger — every run including the ugly ones is recorded there.' Full marks for all three moves: name the bias, give the spread, point to the ledger."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 8 rubric",
+      "rows": [
+        [
+          "Metrics fluency",
+          "Hand derivations correct",
+          "Can explain each metric's unit and failure mode",
+          "Metrics module property-tested (e.g. monotonicity checks)"
+        ],
+        [
+          "Statistical honesty",
+          "Five-seed table produced",
+          "Chooses on mean+spread+worst-case together",
+          "Seed policy documented and enforced in the runner"
+        ],
+        [
+          "Communication",
+          "Correction written",
+          "Correction names the statistical bias precisely",
+          "Runs a mock review where the stakeholder pushes back twice"
+        ]
+      ]
+    }
+  ]
+}

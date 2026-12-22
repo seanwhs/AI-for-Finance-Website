@@ -1,0 +1,11 @@
+{
+  "id": "workbook",
+  "title": "AI for Finance Companion Workbook",
+  "subtitle": "Hands-On Labs, Checklists, Debugging Challenges, and Complete Answer Keys",
+  "series": "AI for Finance Mastery",
+  "edition": "Draft Edition",
+  "author": "Sean Wong",
+  "authorBio": "Sean Wong is an Enterprise Architect, AI-Native Full-Stack Developer, and ACTA-certified Technical Trainer based in Singapore. He works at the intersection of agentic AI engineering and cybersecurity operations, designing secure, AI-augmented systems for high-stakes environments. Through training in Singapore and regulated industries, he helps engineers and technical leaders move from experimental AI pilots to resilient production systems.",
+  "repoName": "ai-for-finance-mastery",
+  "companionOf": "AI for Finance: From Language Models to Trading Agents"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "ch07",
+  "number": 7,
+  "title": "Reinforcement Learning from First Principles",
+  "cartoon": "cartoon-explore-exploit.png",
+  "cartoonCaption": "Figure 7.1 — Ledger at the fork in the road: grab the nearby treasure, or scout the distant door? That is the explore/exploit dilemma.",
+  "blocks": [
+    { "t": "p", "text": "Supervised learning copies a teacher: here is an input, here is the correct label. But nobody can hand you the \"correct label\" for tomorrow's trade — only consequences teach. Reinforcement learning (RL) is the branch of machine learning built exactly for that: an agent acts, the world responds, and the agent adjusts its policy toward actions that produced better cumulative outcomes. This chapter builds the vocabulary — agent, environment, state, action, reward, episode — using a market example at every step, so that Chapter 8's FinRL code reads like vocabulary in a sentence rather than incantation." },
+    { "t": "h2", "text": "7.1 The Markov Decision Process: A Name for a Loop" },
+    { "t": "h3", "text": "What it is" },
+    { "t": "p", "text": "A **Markov Decision Process (MDP)** is the mathematical frame for sequential decisions: at each time step the agent observes a **state** (s_t), takes an **action** (a_t), receives a **reward** (r_t), and lands in a new state (s_t+1). \"Markov\" means the next state depends only on the current state and action — the state is a sufficient summary of the past. An **episode** is one full pass through the problem: for us, one training window of trading days ending with the portfolio marked to market." },
+    { "t": "h3", "text": "Why it matters" },
+    { "t": "p", "text": "The MDP frame earns its keep the moment you map trading onto it, because every modeling decision becomes a question with a place to live: what enters the state (and with what lag), what actions are legal, what the reward rewards, and when an episode ends. Most failed RL-trading projects are MDP design failures — a reward that accidentally encourages inaction, a state that leaks the future, actions with no transaction costs — diagnosed only after a beautiful backtest meets reality. Designing the MDP on paper first is the cheapest risk reduction available." },
+    { "t": "h3", "text": "When to use it — and when not to" },
+    { "t": "p", "text": "Use RL when the problem is genuinely sequential (my action changes what I see next), reward is definable, and you have enough interaction to learn from. Trading on daily bars qualifies, barely — which is why honest practitioners pair RL with strong baselines. Do not use RL when a one-shot prediction or a fixed rule suffices; RL spends enormous effort discovering things a spreadsheet already knew." },
+    { "t": "h3", "text": "How it works in practice" },
+    { "t": "image", "src": "diagram-rl-loop.png", "caption": "Figure 7.2 — The loop: action, state, reward, repeat. The mapping table is the MDP you will build." },
+    { "t": "table", "caption": "The trading MDP mapping — the design you will implement in Chapter 8", "headers": ["MDP element", "Trading instantiation", "Design caution"], "rows": [
+      ["State", "Window of past bars: returns, indicators, current position, cash, sentiment score", "Lag every market datum by one bar; the agent decides on information it truly has."],
+      ["Action", "Discrete: buy / sell / hold (or a continuous target weight)", "Include transaction costs; free trading teaches dart-throwing."],
+      ["Reward", "Change in portfolio value minus costs; optional volatility penalty", "Beware rewards that are always negative or always zero — see below."],
+      ["Episode", "One train window (e.g. two years of daily bars)", "End episodes deliberately; an agent that never liquidates never learns to."],
+      ["Policy", "The neural network mapping states to action preferences", "This is the only thing training actually produces."]
+    ] },
+    { "t": "h2", "text": "7.2 The Reward Function: Where Strategies Go to Die Quietly" },
+    { "t": "p", "text": "The reward is the specification. Whatever it rewards, the agent will optimize — including the things you did not intend. Three classic failures deserve names. **The Do-Nothing Trap**: if every action loses money (a bear-market window with no shorting), the optimal policy is to hold cash forever; training looks like failure, but the agent is right. **The Scale Trap**: rewards measured in dollars make one pricey stock dominate the gradient; normalize by portfolio value. **The Cost Blindness Trap**: omitting transaction costs produces a policy that trades hundreds of times per day — profitable only in a universe without spreads. The Chapter 8 environment sets a per-trade cost knob precisely so the agent can never learn a policy that ignores friction." },
+    { "t": "callout", "variant": "golden", "title": "You get what you reward, not what you want", "text": "Read every reward function twice: once as an engineer (is it computable?), once as an adversary (how do I maximize it while doing the wrong thing?). If you cannot answer the second, you have not finished designing the reward." },
+    { "t": "h2", "text": "7.3 Exploration versus Exploitation" },
+    { "t": "h3", "text": "What and why" },
+    { "t": "p", "text": "An agent learns only what it tries. **Exploitation** takes the best-known action; **exploration** samples alternatives to gather information. Pure exploitation locks in the first lucky policy; pure exploration never banks a gain. Every practical RL algorithm manages the balance — value-based methods like DQN use **epsilon-greedy** (with probability ε take a random action, else the best-known), while policy-gradient methods like PPO explore implicitly through the stochasticity of the policy itself, and entropy bonuses keep the distribution from collapsing early." },
+    { "t": "h3", "text": "The analogy that sticks" },
+    { "t": "p", "text": "Ledger at a buffet. Exploitation is returning to the dish you loved on visit one; exploration is trying the mysterious door — I mean the mysterious casserole. A young Ledger should over-explore (nearly everything is untried); an experienced Ledger should mostly exploit, with occasional scouting (ε decays over training). Overshoot either way and you get the two failure modes: the agent that never leaves the first dish, and the one that queues for the buffet with a blindfold. The knob — and its decay schedule — is a real hyperparameter you will tune in Lab 7." },
+    { "t": "h2", "text": "7.4 Value, Discounting, and the Two Algorithm Families" },
+    { "t": "p", "text": "Two ideas power every algorithm you will meet. **Discounting** (factor gamma, at most 1) makes future rewards worth less than immediate ones — matching finance's time-value instinct and keeping the math convergent. **Value estimation** assigns each state a long-run worth — V(s) or Q(s, a), \"how good is it to be here, or to act here\" — so an agent can prefer actions that lead to valuable places, not just immediately profitable ones. On top of these live two families. **Value-based** methods (DQN) learn Q(s, a) and act greedily on it; sample-hungry but off-policy, meaning old experience stays useful. **Policy-gradient** methods (PPO, A2C) tune the policy directly; more stable on continuous problems and the default for trading environments. FinRL wraps both families behind one interface, which is why Chapter 8 can swap PPO for A2C with a string." },
+    { "t": "table", "caption": "The algorithm shortlist for trading agents (sample guidance table)", "headers": ["Algorithm", "Family", "Action space", "Personality"], "rows": [
+      ["PPO", "Policy gradient", "Discrete & continuous", "The safe default: clipped updates, stable, forgiving of tuning."],
+      ["A2C", "Policy gradient", "Both", "Lighter and faster per step; a good baseline to beat."],
+      ["DQN", "Value-based", "Discrete only", "Data-efficient with replay buffers; needs care with reward scale."],
+      ["DDPG / SAC / TD3", "Actor-critic", "Continuous", "Natural for target-weight portfolios; heavier to tune."]
+    ] },
+    { "t": "keyconcepts", "points": [
+      { "term": "MDP", "meaning": "The formal loop of state → action → reward → next state that defines a sequential decision problem." },
+      { "term": "Policy", "meaning": "The agent's decision rule from states to actions — the artifact RL training outputs." },
+      { "term": "Reward shaping", "meaning": "Designing the reward to encode the true objective, including costs and risk; mis-shaping is the top source of surprise behavior." },
+      { "term": "Epsilon-greedy", "meaning": "Explore with probability ε, exploit otherwise; ε decays as the agent matures." },
+      { "term": "Discount factor γ", "meaning": "How much future rewards matter now; connects RL to the time value of money." },
+      { "term": "PPO", "meaning": "Proximal Policy Optimization — the stable, default policy-gradient algorithm FinRL makes one string away." }
+    ] }
+  ]
+}

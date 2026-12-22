@@ -1,0 +1,129 @@
+{
+  "id": "lab09",
+  "number": 9,
+  "title": "Lab 9 — Backtest Forensics",
+  "companionChapter": "Chapter 10",
+  "objective": "Hunt and fix four planted biases in a deliberately corrupted backtest, then certify the pipeline with the ten-item release checklist.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab9-check",
+      "title": "Lab 9 — forensics complete",
+      "items": [
+        "Corrupted pipeline (lab fixture) runs and reports +38% (sample)",
+        "All four planted biases identified, with evidence",
+        "Fixed pipeline rerun and the honest result recorded",
+        "Ten-item release checklist completed line by line",
+        "Run ledger entry written for the corrupted and the fixed run"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex9-1",
+      "points": 40,
+      "prompt": "The forensic audit: the fixture pipeline reports a +38% backtest. It contains four planted biases. Find each one (file, line, what it does), and predict how the honest result will change."
+    },
+    {
+      "t": "exercise",
+      "id": "ex9-2",
+      "points": 20,
+      "prompt": "Fix all four in the fixture, rerun, and report the honest number. State which fix moved the result most, and why that ranking makes sense."
+    },
+    {
+      "t": "exercise",
+      "id": "ex9-3",
+      "points": 20,
+      "prompt": "Survivorship essay (150 words): your five-ticker universe is today's winners. Name the specific claim you may NOT make from a backtest on it, and the one change that would license that claim."
+    },
+    {
+      "t": "exercise",
+      "id": "ex9-4",
+      "points": 20,
+      "prompt": "Release the pipeline: complete the ten-item checklist from Chapter 10 against the FIXED pipeline, recording evidence for every line (command run, output snippet, or file reference)."
+    },
+    {
+      "t": "h2",
+      "text": "The Corrupted Fixture (read carefully)"
+    },
+    {
+      "t": "code",
+      "lang": "python",
+      "label": "labfixtures/corrupt_backtest.py — four landmines planted",
+      "code": "\"\"\"SAMPLE corrupted pipeline for Lab 9 forensics. Do NOT imitate.\nIt reports +38% on the test window (sample data). Four biases are planted.\n\"\"\"\nimport pandas as pd\n\ndef corrupt_pipeline(panel: pd.DataFrame) -> pd.DataFrame:\n    # --- landmine 1: scaler fit on the WHOLE panel (train+test) ---\n    mean = panel[\"close\"].mean(); std = panel[\"close\"].std()\n    panel = panel.assign(z=(panel[\"close\"] - mean) / std)\n\n    # --- landmine 2: 'momentum' feature that peeks ---\n    panel[\"mom\"] = panel.groupby(\"tic\")[\"close\"].pct_change(5).shift(-1)\n\n    # --- landmine 3: zero transaction costs ---\n    cost = 0.0\n\n    # --- landmine 4: hyperparameters tuned on the TEST window ---\n    best_lookback = None; best_result = -9e99\n    for lb in range(2, 21):\n        result = quick_backtest(panel, lookback=lb, cost=cost)\n        if result > best_result:\n            best_result, best_lookback = result, lb   # test window = tuning set\n    return quick_backtest(panel, lookback=best_lookback, cost=cost)"
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 9.1 — the four landmines"
+    },
+    {
+      "t": "p",
+      "text": "Landmine 1 — scaler leakage: mean/std computed over the full panel, so every training-era z-score contains information from the future (the test window's price level). Landmine 2 — lookahead feature: pct_change(5).shift(-1) makes 'momentum' literally the NEXT five days' return; the strategy reads the answer sheet. Landmine 3 — cost blindness: cost=0.0 turns churn into free money; combined with the peeking feature it produces constant 'perfect' rebalancing. Landmine 4 — tuning leakage: the lookback loop selects the parameter that maximizes the TEST-window result, so the reported number is an upper order statistic over 19 tries — the definition of multiple-testing inflation."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 9.2 — the honest rerun"
+    },
+    {
+      "t": "p",
+      "text": "Sample-data honest result: roughly +9-12% (versus the corrupted +38%), after (1) fitting scalers on train only, (2) replacing the feature with pct_change(5) WITHOUT the shift(-1) — a legitimate past-momentum feature, (3) cost=0.001 from CONFIG, and (4) tuning lookback on a validation slice carved from train, then touching test once. The ranking is usually: landmine 2 moves the result most (it is a full answer sheet), then 4 (19-way test-set selection), then 1, then 3 — but on low-churn policies 3 can matter less; report YOUR ranking with evidence, not this paragraph's."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 9.3 — survivorship essay"
+    },
+    {
+      "t": "p",
+      "text": "Claims you may not make: 'this strategy generalizes to equities' or 'would have worked historically' — today's survivors exclude delistings, bankruptcies, and acquisitions, so the universe is pre-filtered toward names that rewarded holding. The licensing change: point-in-time universes (constituents as they existed on each decision date, including names later delisted). Within-license alternatives for teaching: state the limitation explicitly next to every result, and prefer claims about *method* (pipeline mechanics, gate discipline) over claims about *performance*. Sample essays in tutorial Part 04."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 9.4 — checklist evidence"
+    },
+    {
+      "t": "p",
+      "text": "Credit requires evidence per line, not checkmarks: for example, line 1 cites the gate run log; line 2 cites grep -n 'shift(-1)' returning nothing; line 3 cites the scaler-fit code region and its train-only slice; line 5 cites CONFIG.transaction_cost_pct=0.001; line 7 cites the five-seed loop; line 8 the baseline runner command; line 9 the ledger tail; line 10 quotes the report's claim sentence. A checklist without evidence is a wish list — that is the difference between compliance theatre and forensics."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 9 rubric",
+      "rows": [
+        [
+          "Bias detection",
+          "All four found",
+          "Can name each bias's unit-level mechanism",
+          "Finds a fifth unplanted bias or near-miss"
+        ],
+        [
+          "Repair craft",
+          "Honest rerun produced",
+          "Can rank fixes by impact with reasoning",
+          "Fixture converted into a regression test"
+        ],
+        [
+          "Certification habit",
+          "Checklist completed",
+          "Evidence recorded per line",
+          "Checklist template adopted into your project docs"
+        ]
+      ]
+    }
+  ],
+  "cartoon": "cartoon-backtest-mirage.png",
+  "cartoonCaption": "Figure L9.1 — The +38% oasis: four landmines shimmer beneath it."
+}

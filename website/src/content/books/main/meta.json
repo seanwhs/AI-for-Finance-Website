@@ -1,0 +1,15 @@
+{
+  "id": "main-book",
+  "title": "AI for Finance: From Language Models to Trading Agents",
+  "subtitle": "A hands-on journey from raw market data to a production-grade, sentiment-augmented trading agent, built on FinGPT and FinRL",
+  "series": "AI for Finance Mastery",
+  "edition": "Draft Edition",
+  "author": "Sean Wong",
+  "authorBio": "Sean Wong is an Enterprise Architect, AI-Native Full-Stack Developer, and ACTA-certified Technical Trainer based in Singapore. He works at the intersection of agentic AI engineering and cybersecurity operations, designing secure, AI-augmented systems for high-stakes environments. Through training in Singapore and regulated industries, he helps engineers and technical leaders move from experimental AI pilots to resilient production systems.",
+  "repoName": "ai-for-finance-mastery",
+  "characters": {
+    "ledger": "Ledger, a small, relentlessly curious robot with a gold-coin body, is your copilot for the whole journey. Ledger asks the questions a smart newcomer would ask — and occasionally makes the mistakes the book teaches you to catch.",
+    "hoot": "Professor Hoot, a patient owl with round spectacles, appears whenever a chapter touches a golden rule of trustworthy finance AI. When Professor Hoot speaks, slow down: that sentence will save you one day."
+  },
+  "readingTime": "About 8 hours of focused reading, or 12 weeks at one chapter per week alongside the Companion Workbook."
+}

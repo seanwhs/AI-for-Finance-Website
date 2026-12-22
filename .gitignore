@@ -1,0 +1,16 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# python artifacts (books build tooling)
+__pycache__/
+*.pyc
+.venv/
+
+# environment & secrets — never commit
+.env
+.env.*
+
+# OS noise
+.DS_Store
+Thumbs.db

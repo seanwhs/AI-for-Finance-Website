@@ -1,0 +1,177 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 45 33% 98%;
+    --foreground: 30 10% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 30 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 30 10% 10%;
+    --primary: 44 47% 54%;
+    --primary-foreground: 40 20% 12%;
+    --secondary: 45 25% 93%;
+    --secondary-foreground: 30 10% 14%;
+    --muted: 45 20% 92%;
+    --muted-foreground: 40 8% 42%;
+    --accent: 158 29% 42%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 55% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 42 20% 86%;
+    --input: 42 20% 84%;
+    --ring: 44 47% 54%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 30 8% 7%;
+    --foreground: 45 25% 93%;
+    --card: 30 8% 11%;
+    --card-foreground: 45 25% 93%;
+    --popover: 30 8% 11%;
+    --popover-foreground: 45 25% 93%;
+    --primary: 44 47% 54%;
+    --primary-foreground: 40 20% 12%;
+    --secondary: 30 8% 16%;
+    --secondary-foreground: 45 25% 93%;
+    --muted: 30 8% 16%;
+    --muted-foreground: 45 12% 65%;
+    --accent: 158 29% 42%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 60% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 30 8% 22%;
+    --input: 30 8% 24%;
+    --ring: 44 47% 54%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer components {
+  .prose-book p {
+    @apply my-4 leading-7 text-[15.5px] text-foreground/90;
+  }
+  .prose-book strong {
+    @apply font-semibold text-foreground;
+  }
+  .code-shaded {
+    @apply rounded-lg border border-gold/40 bg-[#1d1c18] text-[13px];
+  }
+  .code-label {
+    @apply border-b border-gold/30 px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-gold;
+  }
+  .code-body {
+    @apply overflow-x-auto p-4 font-mono leading-relaxed text-stone-200;
+  }
+}
+
+/* highlight.js (github-dark flavors tuned to the book palette) */
+.hljs {
+  color: #e8e2d4;
+  background: transparent;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #8f8878;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal {
+  color: #c9a84c;
+}
+.hljs-string,
+.hljs-addition {
+  color: #8fbe9d;
+}
+.hljs-number,
+.hljs-symbol {
+  color: #d8b26a;
+}
+.hljs-title,
+.hljs-name,
+.hljs-section {
+  color: #8ec2d5;
+  font-weight: 600;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable {
+  color: #d4a5a5;
+}
+.hljs-built_in,
+.hljs-type {
+  color: #b7a2e0;
+}
+.hljs-meta {
+  color: #8f8878;
+}
+.hljs-deletion {
+  color: #e07b7b;
+}
+
+/* markdown tutorial body */
+.md-body h1 {
+  @apply mb-4 mt-2 text-3xl font-extrabold tracking-tight;
+}
+.md-body h2 {
+  @apply mb-3 mt-10 border-b border-border pb-2 text-2xl font-bold;
+}
+.md-body h3 {
+  @apply mb-2 mt-8 text-xl font-bold;
+}
+.md-body p {
+  @apply my-4 leading-7 text-[15.5px] text-foreground/90;
+}
+.md-body ul {
+  @apply my-4 list-disc space-y-1.5 pl-6;
+}
+.md-body ol {
+  @apply my-4 list-decimal space-y-1.5 pl-6;
+}
+.md-body li {
+  @apply leading-7 text-[15px] text-foreground/90;
+}
+.md-body blockquote {
+  @apply my-4 rounded-r-lg border-l-4 border-gold bg-secondary px-4 py-3 italic text-foreground/80;
+}
+.md-body code:not([class*="hljs"]) {
+  @apply rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] text-[#6b5a22];
+}
+.md-body pre code {
+  @apply bg-transparent p-0 text-[13px];
+}
+.md-body pre:not(.shaded) {
+  @apply my-5 overflow-x-auto rounded-lg border border-border bg-[#1d1c18] p-4;
+}
+.md-body table {
+  @apply my-5 w-full border-collapse overflow-hidden rounded-lg;
+}
+.md-body th {
+  @apply border border-border bg-gold px-3 py-2 text-left text-sm font-semibold text-ink;
+}
+.md-body td {
+  @apply border border-border px-3 py-2 text-sm align-top;
+}
+.md-body tr:nth-child(even) td {
+  @apply bg-secondary;
+}
+.md-body a {
+  @apply font-medium text-[#2E6157] underline decoration-gold/60 underline-offset-2 hover:text-[#1d473f];
+}
+.md-body hr {
+  @apply my-8 border-border;
+}
+.md-body img {
+  @apply max-w-full rounded-lg;
+}

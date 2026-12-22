@@ -1,0 +1,122 @@
+{
+  "id": "lab12",
+  "number": 12,
+  "title": "Lab 12 — Capstone and the One-Page Report",
+  "companionChapter": "Chapter 12",
+  "objective": "Run the full controlled A/B experiment (price-only vs sentiment-augmented, five paired seeds) and write the one-page report that makes the result — whatever it is — trustworthy.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab12-check",
+      "title": "Lab 12 — capstone delivered",
+      "items": [
+        "sentinel/experiments/capstone.py runs both pipelines, five paired seeds",
+        "capstone_results.json contains the full spread for A and B",
+        "Chapter 10 checklist re-certified for BOTH pipelines",
+        "One-page report written to the template",
+        "Report's claim sentence is proportionate to the evidence",
+        "Null result treated as a first-class outcome (no seed-shopping)"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex12-1",
+      "points": 40,
+      "prompt": "Run the capstone experiment: pipeline A (price features) vs pipeline B (price + lagged sentiment), five paired seeds, identical config otherwise. Produce the results JSON and the summary table."
+    },
+    {
+      "t": "exercise",
+      "id": "ex12-2",
+      "points": 25,
+      "prompt": "Interpret YOUR result with the three-case rubric: B consistently better across seeds / B suggestive-but-overlapping / B worse-or-equal. Write which case applies and the exact sentence the report must contain."
+    },
+    {
+      "t": "exercise",
+      "id": "ex12-3",
+      "points": 20,
+      "prompt": "Write the one-page report on the template: question, data + provenance, configurations, metric table with spreads, interpretation, caveats, recommended next step."
+    },
+    {
+      "t": "exercise",
+      "id": "ex12-4",
+      "points": 15,
+      "prompt": "Integrity audit of yourself: list every experiment you ran this lab (including failures) and confirm each is in the run ledger. If any run is missing, add it and note what that tells you about your process."
+    },
+    {
+      "t": "h2",
+      "text": "Report Template (graded artifact)"
+    },
+    {
+      "t": "code",
+      "lang": "text",
+      "label": "reports/capstone_report.md — fill every section, one page, no more",
+      "code": "# Sentinel Capstone Report\n\n## Question\nDoes adding lagged daily news sentiment (FinGPT-scored) improve the\nfive-ticker daily RL trading agent's risk-adjusted performance?\n\n## Data & Provenance\n- Prices: yfinance daily bars 2019-01-01..2021-12-31, quality gate passed (log ref)\n- News/sentiment: [your source] scored by [adapter id], aggregated per ticker-day\n  with explicit zero-article days (sentiment_daily.parquet, hash)\n- Feature join: one-bar lag (test file: sentinel/tests/test_join.py)\n\n## Configurations (identical except the feature)\n- Algorithm: PPO, 200k steps, seeds [11, 23, 37, 41, 53]\n- Costs 0.1%/trade; position cap 35%; both pipelines' configs in run ledger\n\n## Results (TEST window, opened once)\n| Metric | A price-only | B + sentiment |\n| Sharpe (mean ± half-range) | x.xx ± x.xx | x.xx ± x.xx |\n| Worst-seed max drawdown | -xx.x% | -xx.x% |\n\n## Interpretation\n[Case 1/2/3 sentence from Exercise 12.2, verbatim.]\n\n## Caveats\nFive liquid names (today's survivors); daily bars; single market regime per\nwindow; cost model approximate; sentiment feature is regime-level by design.\n\n## Recommendation\n[Next step: more windows / paper-trading rehearsal / feature retirement.]"
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 12.2 — the three-case rubric"
+    },
+    {
+      "t": "p",
+      "text": "Case 1 (B better on all five seeds): 'Sentiment is a defensible feature on this window: it improved Sharpe on every paired seed; we recommend promoting it and extending the evaluation to more windows before any paper-trading rehearsal.' Case 2 (means better, ranges overlap): 'Suggestive but not conclusive: B's mean Sharpe improved (x.xx → x.xx) with heavy spread overlap; treat sentiment as promising, extend evaluation before promotion.' Case 3 (B equal or worse): 'The feature did not help on this data: we recommend retiring it from the agent and keeping the pipeline for regime dashboards where humans, not agents, consume the mood.' Full marks for the verbatim sentence — precision of the claim is the skill being trained."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 12.3 — grading the report"
+    },
+    {
+      "t": "p",
+      "text": "The report passes when: (1) the question is answerable yes/no; (2) every artifact cited has a hash or log reference; (3) configurations are complete enough to rerun; (4) the table shows spreads, not point estimates; (5) caveats are specific (name the survivorship limitation, the regime count, the cost model); (6) the recommendation follows from the case, not from enthusiasm; (7) it fits one page. The most-failed check is 6: recommendations written before results are read. Grade yourself against all seven, not just completion."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 12.4 — the mirror"
+    },
+    {
+      "t": "p",
+      "text": "The honest ledger typically reveals 1-3 'lost' runs per person — a seed forgotten, a variant tried and discarded unrecorded. Adding them is not penance; it is the habit that makes your future claims trustworthy. If your ledger was complete, write down WHY (an automated runner that logs every run), because automation is what keeps ledgers complete under deadline pressure. Either way, the audit's finding goes in your lab notebook."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 12 rubric",
+      "rows": [
+        [
+          "Execution",
+          "A/B run, five seeds",
+          "Paired-seed design explained to a colleague",
+          "Experiment is one command, rerunnable by anyone"
+        ],
+        [
+          "Interpretation",
+          "Case identified",
+          "Claim sentence proportionate to evidence",
+          "Anticipates the reviewer's first two objections"
+        ],
+        [
+          "Integrity",
+          "Ledger complete",
+          "Automates ledger-writing for future labs",
+          "Null-result readiness demonstrated in writing"
+        ]
+      ]
+    }
+  ],
+  "cartoon": "cartoon-capstone-team.png",
+  "cartoonCaption": "Figure L12.1 — Launch day for your capstone: report first, celebration after."
+}

@@ -1,0 +1,93 @@
+# Deploys the website to GitHub Pages.
+#
+# Works in BOTH repository layouts, no edits needed:
+#   1. Monorepo:  this file lives at .github/workflows/ and the app lives in website/
+#   2. Standalone: the website/ folder was copied into its own repository, so
+#      package.json sits at the repo root.
+# The build job auto-detects the app directory, runs `npm ci` (lockfile-driven,
+# deterministic), injects the correct base path, and publishes dist/ to Pages.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          # Dual-friendly: matches either website/package-lock.json (monorepo)
+          # or ./package-lock.json (standalone website repo).
+          cache-dependency-path: "**/package-lock.json"
+
+      - name: Detect website directory
+        id: detect
+        run: |
+          if [ -f "website/package.json" ]; then
+            echo "dir=website" >> "$GITHUB_OUTPUT"
+          elif [ -f "package.json" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No package.json found in website/ or repository root"
+            exit 1
+          fi
+
+      - name: Install dependencies (npm ci — requires the committed package-lock.json)
+        run: npm ci
+        working-directory: ${{ steps.detect.outputs.dir }}
+
+      - name: Build with subpath base
+        env:
+          # e.g. VITE_BASE=/ai-for-finance-mastery/ — consumed by vite.config.ts
+          # (`const base = process.env.VITE_BASE ?? "/";`) and matched by the
+          # router via BrowserRouter basename={import.meta.env.BASE_URL}.
+          VITE_BASE: /${{ github.event.repository.name }}/
+        run: npm run build
+        working-directory: ${{ steps.detect.outputs.dir }}
+
+      - name: SPA fallback (index.html -> 404.html) + disable Jekyll
+        run: |
+          APP_DIR="${{ steps.detect.outputs.dir }}"
+          if [ -f "$APP_DIR/dist/404.html" ]; then
+            echo "404.html already produced by the build's postbuild step"
+          else
+            cp "$APP_DIR/dist/index.html" "$APP_DIR/dist/404.html"
+          fi
+          touch "$APP_DIR/dist/.nojekyll"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.detect.outputs.dir }}/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

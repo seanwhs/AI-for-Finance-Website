@@ -1,0 +1,136 @@
+{
+  "id": "lab05",
+  "number": 5,
+  "title": "Lab 5 — Sentiment as a Signal",
+  "companionChapter": "Chapter 6",
+  "objective": "Build the operational half of the sentiment pipeline — dedupe, aggregate, cache — and prove your daily scores are rerun-safe and honest about missing data.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab5-check",
+      "title": "Lab 5 — pipeline operational",
+      "items": [
+        "sentinel/pipeline/ingest_news.py dedupes via normalized digest",
+        "sentinel/pipeline/aggregate_sentiment.py produces per-ticker daily scores",
+        "Zero-article days appear as explicit zeros with n_articles=0",
+        "sentinel/pipeline/cache.py makes scoring idempotent",
+        "Rerun test: two consecutive pipeline runs produce identical bytes",
+        "sentiment_daily.parquet saved with provenance line"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex5-1",
+      "points": 25,
+      "prompt": "Feed the ingest module a fixture containing three duplicates of one scary headline (different capitalization and spacing) plus four genuine items. Show the dedupe result and explain what would have happened to the day's score without it."
+    },
+    {
+      "t": "exercise",
+      "id": "ex5-2",
+      "points": 25,
+      "prompt": "Aggregate a week of fixture data for one ticker. Print the seven daily rows including zero-article days. Verify by hand: pick one day and recompute sent_score from its raw labels and weights."
+    },
+    {
+      "t": "exercise",
+      "id": "ex5-3",
+      "points": 25,
+      "prompt": "Idempotence proof: run the full scoring+aggregation twice; hash both outputs; report the hashes. Then change one fixture headline and explain which hashes must change and which must not."
+    },
+    {
+      "t": "exercise",
+      "id": "ex5-4",
+      "points": 25,
+      "prompt": "Design decision essay (150 words): why sent_score for a day with one strong-positive article (n_articles=1) should be consumed differently by a trading agent than a 0.9-average across 40 articles — and what column makes the difference usable."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg5-1",
+      "scenario": "Your aggregated daily file looks suspiciously flat — almost every day reads neutral — while the raw headlines clearly contain storms. A teammate suggests 'the model is bad'. Investigate the aggregation code.",
+      "code": "daily = g.groupby(\"date\").agg(\n    n_articles=(\"headline\", \"count\"),\n    sent_score=(\"signed\", \"mean\"),\n)\ndaily[\"sent_score\"] = daily[\"sent_score\"].fillna(0.0)",
+      "questions": [
+        "What is the arithmetic bug's effect, and why does it produce flat neutral days specifically?",
+        "Fix the code so confidence actually matters, as Chapter 6 specifies."
+      ],
+      "answer": [
+        "The code averages the signed scores UNWEIGHTED (\"mean\" on \"signed\"), discarding the confidence weights Chapter 6 attaches to every record. Worse, any grouping with all-NaN signed values becomes NaN and is then fillna'd to a tidy-looking 0.0 — manufacturing 'neutral' days out of thin air. Combined effect: real signal drowns in unweighted noise and absent days masquerade as calm, which is precisely the flatness you observed. The model is not 'bad'; the aggregation is deaf.",
+        "Fix: compute weighted score = sum(signed * weight) / sum(weight) with a weight floor of 0.2, keep n_articles as a first-class column, reindex to the trading calendar and fill ONLY structural fields (counts to 0, score to 0.0 as the explicit no-information marker with n_articles=0 alongside) — never silently fill mid-stream. The corrected implementation is Chapter 6's aggregate_sentiment.py; credit requires the count column surviving into the output."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 5.1"
+    },
+    {
+      "t": "p",
+      "text": "After digesting (lowercase + whitespace collapse + ticker prefix), the three copies share one digest; keep='first' retains the earliest by as_of. Result: 5 unique items for the day, not 7. Without dedupe, that headline's strong-negative label would count three times — on a slow news day it could swing the score from mildly negative to strongly negative, exactly the syndication illusion Chapter 6 warns about. Sample demonstration values in tutorial Part 02."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 5.2"
+    },
+    {
+      "t": "p",
+      "text": "Example hand-check (sample data): day 2021-03-15 has items signed +0.5 (weight 0.8) and +1.0 (weight 1.0): weighted sum = 0.4 + 1.0 = 1.4; weight sum = 1.8; sent_score = 0.7778. The printed row must show sent_score 0.7778, n_articles 2, n_strong 1, mean_conf 0.9. Zero-article days show sent_score 0.0 with n_articles 0 — the explicit no-information marker. Full fixture arithmetic is tabulated in tutorial Part 02 so you can verify every row."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 5.3"
+    },
+    {
+      "t": "p",
+      "text": "Both runs of an unchanged pipeline must produce identical hashes for scored-records and sentiment_daily.parquet. After editing one fixture headline: the cache gains one new entry (content-addressed by digest+model), the affected ticker's daily score changes, and every OTHER ticker-day hash stays identical — the change is local. If a headline edit rippled into unrelated tickers' hashes, something is cross-contaminating rows (usually a shared sort instability or a global groupby leak) and must be fixed before the pipeline is trusted."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 5.4"
+    },
+    {
+      "t": "p",
+      "text": "A single-article strong positive is one voice — possibly one cranky columnist — while a 40-article 0.9 average is a chorus. The agent should be allowed to learn to weight the first as weak evidence and the second as strong: that requires the count (and confidence) columns to exist alongside the score, because a lone number erases the distinction. In modeling terms, score alone is an uncalibrated mean; score plus sample size lets the agent (or a downstream rule like 'ignore days with n_articles < 3') treat evidence proportionately. The essay earns full marks when it names the column (n_articles), the mechanism (evidence weighting), and the failure of the alternative (confidence theatre from thin data)."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 5 rubric",
+      "rows": [
+        [
+          "Dedupe",
+          "Digest dedupe works on fixture",
+          "Can explain the syndication-weighting failure mode",
+          "Dedupe handles late corrections via time-decay too"
+        ],
+        [
+          "Aggregation",
+          "Daily scores match hand checks",
+          "Can derive the weighted formula from scratch",
+          "Aggregate module is unit-tested against fixtures"
+        ],
+        [
+          "Idempotence",
+          "Rerun hashes match",
+          "Can explain content-addressing's model-awareness",
+          "Pipeline reruns are scheduled and hash-checked in CI"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "AI for Finance Mastery — seeded content manifest",
+  "description": "Curriculum shipped with the website. Add your own items via the Library page (persisted in IndexedDB), export this manifest, and commit it back to website/public/content/ to share your collection.",
+  "items": [
+    { "id": "seed-main-book", "type": "book", "title": "Main Book (PDF)", "path": "content/books/main-book.pdf", "format": "pdf", "description": "AI for Finance: From Language Models to Trading Agents — Draft Edition, 12 chapters." },
+    { "id": "seed-workbook", "type": "book", "title": "Companion Workbook (PDF)", "path": "content/books/companion-workbook.pdf", "format": "pdf", "description": "12 labs with checklists, debugging challenges, rubrics, and complete answer keys." },
+    { "id": "seed-tutorials", "type": "doc", "title": "Engineering Tutorial Series (6 parts)", "path": "content/tutorials/part-00-introduction.md", "format": "markdown", "description": "The Sentinel build: parts 00-05 under content/tutorials/." },
+    { "id": "seed-story-1", "type": "story", "title": "The Trader Who Trusted the Model", "path": "content/stories/story-backtest-mirage.md", "format": "markdown", "description": "A parable about backtest mirages (Main Book Ch. 10)." },
+    { "id": "seed-story-2", "type": "story", "title": "Ledger Learns to Say No", "path": "content/stories/story-ledger-guardrails.md", "format": "markdown", "description": "How guardrails earn their keep (Main Book Ch. 11)." },
+    { "id": "seed-comic-1", "type": "comic", "title": "Professor Hoot & Ledger", "path": "content/comics/cartoon-hoot-ledger.png", "format": "image", "description": "The recurring cast introduces the golden rule." },
+    { "id": "seed-comic-2", "type": "comic", "title": "Garbage In, Garbage Out", "path": "content/comics/cartoon-garbage-in.png", "format": "image", "description": "The wheelbarrow lesson: no model survives dirty data (Ch. 3)." },
+    { "id": "seed-comic-3", "type": "comic", "title": "The Hallucination Review", "path": "content/comics/cartoon-hallucination.png", "format": "image", "description": "Confident output meets the magnifying glass (Ch. 4)." },
+    { "id": "seed-comic-4", "type": "comic", "title": "Explore vs Exploit", "path": "content/comics/cartoon-explore-exploit.png", "format": "image", "description": "Ledger at the fork in the road (Ch. 7)." },
+    { "id": "seed-comic-5", "type": "comic", "title": "Sentiment Weather Vane", "path": "content/comics/cartoon-sentiment-drift.png", "format": "image", "description": "Market mood is weather, not prophecy (Ch. 6)." },
+    { "id": "seed-comic-6", "type": "comic", "title": "The Backtest Mirage", "path": "content/comics/cartoon-backtest-mirage.png", "format": "image", "description": "Shimmering curves appear where you are thirstiest (Ch. 10)." },
+    { "id": "seed-comic-7", "type": "comic", "title": "Deployment Tightrope", "path": "content/comics/cartoon-deploy-guardrails.png", "format": "image", "description": "Guardrails and nets are the job (Ch. 11)." },
+    { "id": "seed-comic-8", "type": "comic", "title": "Capstone Launch Day", "path": "content/comics/cartoon-capstone-team.png", "format": "image", "description": "Report first, celebration after (Ch. 12)." },
+    { "id": "seed-diagram-ecosystem", "type": "comic", "title": "Diagram: The AI-for-Finance Stack", "path": "content/comics/diagram-ecosystem.png", "format": "image", "description": "Four layers from data to delivery (Ch. 1)." },
+    { "id": "seed-diagram-llm", "type": "comic", "title": "Diagram: LLM Signal Pipeline", "path": "content/comics/diagram-llm-pipeline.png", "format": "image", "description": "Headline to structured sentiment with provenance (Ch. 4)." },
+    { "id": "seed-diagram-fingpt", "type": "comic", "title": "Diagram: FinGPT Sentiment Flow", "path": "content/comics/diagram-fingpt-flow.png", "format": "image", "description": "Ingest, score, aggregate, store, consume (Ch. 5-6)." },
+    { "id": "seed-diagram-rl", "type": "comic", "title": "Diagram: The RL Loop", "path": "content/comics/diagram-rl-loop.png", "format": "image", "description": "Agent, environment, state, action, reward (Ch. 7)." },
+    { "id": "seed-diagram-finrl", "type": "comic", "title": "Diagram: Inside FinRL", "path": "content/comics/diagram-finrl-architecture.png", "format": "image", "description": "Processors, environments, agents, paper trading (Ch. 8)." },
+    { "id": "seed-diagram-workflow", "type": "comic", "title": "Diagram: Train/Test/Backtest", "path": "content/comics/diagram-workflow-train-test.png", "format": "image", "description": "The one-way rule (Ch. 10)." },
+    { "id": "seed-diagram-production", "type": "comic", "title": "Diagram: Production Architecture", "path": "content/comics/diagram-production-architecture.png", "format": "image", "description": "Four planes with observability and guardrails (Ch. 11)." },
+    { "id": "seed-diagram-capstone", "type": "comic", "title": "Diagram: Capstone System", "path": "content/comics/diagram-capstone.png", "format": "image", "description": "The sentiment-augmented A/B experiment (Ch. 12)." }
+  ]
+}

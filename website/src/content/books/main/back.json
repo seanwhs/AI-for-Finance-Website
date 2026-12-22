@@ -1,0 +1,52 @@
+{
+  "id": "back",
+  "title": "Appendices",
+  "blocks": [
+    { "t": "h2", "text": "Appendix A — Glossary: The Babel of Terms" },
+    { "t": "p", "text": "Finance and machine learning each carry centuries of vocabulary; this book needs you fluent in a working subset. Definitions are plain-language first, precision second." },
+    { "t": "table", "caption": "Working glossary", "headers": ["Term", "Plain-language meaning"], "rows": [
+      ["Agent", "Software that observes, decides, and acts within bounded permissions (trading agent, scoring agent)."],
+      ["As-of join", "Joining rows so each may only read data timestamped at or before its decision moment."],
+      ["Backtest", "Replaying a frozen policy over historical data to produce an equity curve and metrics."],
+      ["Bar (OHLCV)", "One interval of trading summarized as Open, High, Low, Close, Volume."],
+      ["Bollinger Bands", "A moving average with a ±2 standard-deviation envelope; a volatility gauge."],
+      ["Drawdown", "A peak-to-trough decline; maximum drawdown is the worst such decline in a curve."],
+      ["Epsilon-greedy", "Exploration rule: random action with probability ε, best-known action otherwise."],
+      ["Episode", "One complete pass of an RL environment, from reset to terminal state."],
+      ["Fine-tuning", "Continuing a pretrained model's training on curated task data."],
+      ["FinGPT", "AI4Finance Foundation's open-source financial LLM project (adapters, recipes, benchmarks)."],
+      ["FinRL", "AI4Finance Foundation's open-source RL-for-trading library (environments, agents, workflow)."],
+      ["Hallucination", "Fluent, confident model output that is factually wrong; engineered around, not patched."],
+      ["Idempotence", "Rerunning a job produces identical results; makes retries harmless."],
+      ["LoRA", "Low-Rank Adaptation: trains small adapter matrices instead of full models — cheap, composable fine-tuning."],
+      ["MACD", "Moving Average Convergence Divergence: trend/momentum via two EMAs' difference."],
+      ["MDP", "Markov Decision Process: state → action → reward → next state; the frame for sequential decisions."],
+      ["Policy", "An agent's decision rule from observations to actions — what RL training learns."],
+      ["PPO", "Proximal Policy Optimization: the stable, default policy-gradient algorithm."],
+      ["Provenance", "Recorded origin of a datum (source, timestamp, transformations) enabling audit."],
+      ["RSI", "Relative Strength Index: 0–100 momentum gauge over a rolling window."],
+      ["Reward shaping", "Designing the reward to encode the true objective, including costs and risk."],
+      ["Sharpe ratio", "Return per unit of return volatility; the risk-adjusted efficiency metric."],
+      ["Sharpening the saw", "A recurring evaluation habit: re-run gates after every model, prompt, or feature change."],
+      ["Survivorship bias", "Evaluating only on assets that still exist / thrived; inflates results."],
+      ["Token", "Sub-word text fragment; the unit models read, write, and budget in context windows."],
+      ["Turbulence", "FinRL's market-stress index used to gate risky behavior in environments."],
+      ["Walk-forward", "Rolling train/test evaluation through history; concatenated out-of-sample curve is the honest one."],
+      ["Weighted F1", "Precision/recall harmonic mean weighted by class frequency; standard for imbalanced labels."]
+    ] },
+    { "t": "h2", "text": "Appendix B — Environment Setup Cheat Sheet" },
+    { "t": "p", "text": "The fastest path from empty machine to first training run. Part 01 of the tutorial series narrates every step; this is the pocket version." },
+    { "t": "code", "lang": "bash", "label": "terminal — setup cheat sheet", "code": "# Python 3.12 + isolated env\npython3.12 -m venv .venv && source .venv/bin/activate\n\n# Core stack (pinned versions recorded to requirements.txt)\npip install \"pandas>=2.2\" \"numpy>=1.26\" \"yfinance>=0.2.40\" \"scikit-learn>=1.5\"\npip install \"torch>=2.3\" \"transformers>=4.44\" \"peft>=0.12\"\npip install \"stable-baselines3[extra]>=2.3\" \"fastapi\" \"uvicorn\"\npip freeze > requirements.txt\n\n# Optional GPU check (CPU works everywhere; GPU makes training faster)\npython -c \"import torch; print('CUDA available:', torch.cuda.is_available())\"\n\n# Verify the FinRL environment imports cleanly\npython -c \"from finrl.meta.env_stock_trading.env_stocktrading import StockTradingEnv; print('FinRL env OK')\"\n\n# Service + container (Chapter 11)\ndocker build -f docker/Dockerfile -t sentinel:latest .\ndocker run -p 8000:8000 sentinel:latest\ncurl http://localhost:8000/v1/health" },
+    { "t": "h2", "text": "Appendix C — Further Reading (Real Sources)" },
+    { "t": "p", "text": "Only sources used and verified in preparing this book. Repositories move fast; treat their READMEs as current truth for prompts, adapter IDs, and API signatures." },
+    { "t": "table", "caption": "The source stack", "headers": ["Source", "Where", "Why it matters here"], "rows": [
+      ["FinGPT repository", "github.com/AI4Finance-Foundation/FinGPT", "Sentiment adapters, prompt formats, benchmark scripts (Sentiment_Analysis_v3)."],
+      ["FinRL repository", "github.com/AI4Finance-Foundation/FinRL", "Environments (StockTradingEnv), DRLAgent, data processors, paper trading."],
+      ["FinRL Tutorials repository", "github.com/AI4Finance-Foundation/FinRL-Tutorials", "Dozens of worked notebooks: DQN/DDPG stock trading, ensemble strategies, rolling windows."],
+      ["AI4Finance Foundation", "ai4finance.org", "The nonprofit coordinating the ecosystem, community, and standard-setting."],
+      ["FinGPT sentiment v3.3 adapter", "huggingface.co/FinGPT/fingpt-sentiment_llama2-13b_lora", "The published LoRA adapter used throughout Chapters 5–6."],
+      ["Stable-Baselines3 documentation", "stable-baselines3.readthedocs.io", "Algorithm details (PPO, A2C, DQN) behind FinRL's agent wrappers."]
+    ] },
+    { "t": "callout", "variant": "note", "title": "On citing moving targets", "text": "Open-source APIs evolve; where this book and a repository README disagree next year, trust the repository and adapt the pattern. The interfaces may drift — the discipline (gates, provenance, honest evaluation) does not." }
+  ]
+}

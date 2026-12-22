@@ -1,0 +1,138 @@
+{
+  "id": "lab01",
+  "number": 1,
+  "title": "Lab 1 — The Trustworthy Environment",
+  "companionChapter": "Chapter 2",
+  "objective": "Stand up an isolated, reproducible Python environment with a configuration control plane and sealed secrets — the foundation every later lab assumes.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab1-check",
+      "title": "Lab 1 — environment ready",
+      "items": [
+        "Python 3.12 verified (python --version)",
+        "Virtual environment created and activated",
+        "Core stack installed (pandas, numpy, yfinance, scikit-learn, torch, transformers, peft, stable-baselines3)",
+        "pip freeze captured to requirements.txt",
+        "Version one-liner printed and saved with your lab notes",
+        "sentinel/ directory tree created (config, data, models, reports, tests)",
+        "config/settings.py written with all knobs",
+        "NEWS_API_KEY set via environment variable, never in a file"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex1-1",
+      "points": 20,
+      "prompt": "Create the sentinel/ project with virtual environment, install the core stack, and print a version line. Record the exact commands you ran."
+    },
+    {
+      "t": "exercise",
+      "id": "ex1-2",
+      "points": 30,
+      "prompt": "Write config/settings.py with the SentinelConfig dataclass exactly as Chapter 2 shows: tickers, train/test windows, adapter ID, cost knob, max position, and the three directories auto-created in __post_init__."
+    },
+    {
+      "t": "exercise",
+      "id": "ex1-3",
+      "points": 20,
+      "prompt": "Prove secrets stay sealed: set NEWS_API_KEY in your shell (any fake value for the lab), import CONFIG, and print a boolean showing the key was read from the environment — then search your repo for the value and confirm zero hits."
+    },
+    {
+      "t": "exercise",
+      "id": "ex1-4",
+      "points": 30,
+      "prompt": "Break-and-fix: a teammate 'improved' the config by replacing transaction_cost_pct=0.001 with a literal 0.001 scattered through three scripts. Describe (a) two concrete ways this fails in practice, and (b) the two-line rule that prevents it."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg1-1",
+      "scenario": "A colleague runs python -c \"import pandas\" fine in the terminal, but their script crashes with ModuleNotFoundError the moment it runs under the scheduler.",
+      "code": "# crontab line as submitted\n0 6 * * 1-5 python /home/analyst/weekly_report.py",
+      "questions": [
+        "Why does the module exist interactively but vanish in the scheduler?",
+        "Give the two fixes, in order of preference."
+      ],
+      "answer": [
+        "(a) The script runs with the SYSTEM Python, not the project's virtual environment. The venv is activated by shell setup (source .venv/bin/activate) that the scheduler does not perform, so interpreter and site-packages differ. This is the single most common 'works in my terminal' incident.",
+        "(b) Preferred fix: invoke the venv's interpreter explicitly by absolute path in the crontab: 0 6 * * 1-5 /home/analyst/sentinel/.venv/bin/python /home/analyst/sentinel/weekly_report.py. Second choice: wrap the run in a small shell script that activates the venv then execs the script. Both make the interpreter unambiguous; the absolute-path version also survives shell-init differences. As a belt-and-braces measure, the script can assert sys.executable endswith('.venv/bin/python') and refuse to run otherwise."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 1.1"
+    },
+    {
+      "t": "p",
+      "text": "Commands (Linux/macOS): python3.12 -m venv .venv && source .venv/bin/activate; python -m pip install --upgrade pip; pip install \"pandas>=2.2\" \"numpy>=1.26\" \"yfinance>=0.2.40\" \"scikit-learn>=1.5\" \"torch>=2.3\" \"transformers>=4.44\" \"peft>=0.12\" \"stable-baselines3[extra]>=2.3\"; pip freeze > requirements.txt. Version line: python -c \"import sys,torch,pandas,transformers; print(sys.version.split()[0], torch.__version__, pandas.__version__, transformers.__version__)\". Full command transcripts and expected output live in tutorial Part 01."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 1.2"
+    },
+    {
+      "t": "p",
+      "text": "The dataclass must be frozen (immutable config — no accidental mutation mid-run), hold tickers as a tuple, windows as ISO strings, fingpt_adapter='FinGPT/fingpt-sentiment_llama2-13b_lora', transaction_cost_pct=0.001, max_position_pct=0.35, and read news_api_key via os.environ.get inside a default_factory. __post_init__ creates the three directories with mkdir(parents=True, exist_ok=True). Chapter 2's listing is the reference implementation; score yourself on all six elements."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 1.3"
+    },
+    {
+      "t": "p",
+      "text": "Export NEWS_API_KEY=lab-fake-key-12345 in the shell, then: python -c \"from config.settings import CONFIG; print('key present:', bool(CONFIG.news_api_key))\" must print True. The repo-wide search (grep -r lab-fake-key-12345 .) must return nothing — proving the key lives only in the environment. If grep hits anything (logs, .env committed, shell history exported into a file), fix the leak before scoring yourself above 1."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 1.4"
+    },
+    {
+      "t": "p",
+      "text": "(a) Failure one: the cost knob is now tuned in three places, so the backtest and the paper-trading harness can silently disagree — every comparison in Chapter 9's table becomes invalid. Failure two: a reviewer asking 'what cost assumption did you use?' has no answer to trust; provenance dies with the scattered literal. (b) The rule: knobs live ONLY in config/settings.py; scripts read CONFIG.transaction_cost_pct and never hardcode. Two lines of discipline, enforced by a simple grep for the literal in CI."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 1 rubric",
+      "rows": [
+        [
+          "Environment",
+          "venv exists and imports work",
+          "Can explain why the venv interpreter is invoked by path in schedulers",
+          "Has scripted environment setup for a new machine in under 10 minutes"
+        ],
+        [
+          "Configuration",
+          "settings.py holds all knobs",
+          "Can articulate the audit question the config answers",
+          "Has added a new knob plus a CI check that bans scattered literals"
+        ],
+        [
+          "Secret hygiene",
+          "Key read from env only",
+          "Can explain rotate-on-leak and where keys must never appear",
+          "Has wired a secret scanner into pre-commit hooks"
+        ]
+      ]
+    }
+  ]
+}

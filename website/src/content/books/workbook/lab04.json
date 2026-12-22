@@ -1,0 +1,128 @@
+{
+  "id": "lab04",
+  "number": 4,
+  "title": "Lab 4 — Score Like FinGPT",
+  "companionChapter": "Chapter 5",
+  "objective": "Wire a FinGPT sentiment adapter (or the fixture path), build a 20-item hand-labeled benchmark, and pass a written evaluation gate — the habit that keeps model swaps honest.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab4-check",
+      "title": "Lab 4 — scoring ready",
+      "items": [
+        "Adapter path chosen: live FinGPT adapter OR fixture CSV (documented in settings.py)",
+        "sentinel/models/fingpt_scorer.py implements the trained-prompt format",
+        "data/eval/headlines_labeled.json with 20+ hand-labeled items created",
+        "sentinel/eval/eval_sentiment.py computes accuracy + weighted F1",
+        "Gate threshold written down (0.75 default) and the run result recorded",
+        "One deliberately wrong prompt tried — and the accuracy drop observed"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex4-1",
+      "points": 25,
+      "prompt": "Label 20 headlines from your own sources as strong negative / negative / neutral / positive / strong positive. Rules: label before seeing model output; when torn between two labels, pick the weaker one and note the ambiguity."
+    },
+    {
+      "t": "exercise",
+      "id": "ex4-2",
+      "points": 25,
+      "prompt": "Run the evaluation script. Report accuracy and weighted F1 against YOUR labels, and state whether the 0.75 gate passed."
+    },
+    {
+      "t": "exercise",
+      "id": "ex4-3",
+      "points": 25,
+      "prompt": "Prompt sensitivity experiment: run the same benchmark with (a) the exact training-time instruction, (b) a paraphrased instruction, and (c) no instruction at all. Tabulate the three accuracies and explain the pattern."
+    },
+    {
+      "t": "exercise",
+      "id": "ex4-4",
+      "points": 25,
+      "prompt": "Write your pipeline's model-swap procedure: the five steps you would follow before a new adapter may replace the current one in production."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg4-1",
+      "scenario": "Your scorer raises ValueError: unparseable model output on 4 of 20 items. The raw outputs are: 'The sentiment is positive.', 'POSITIVE', 'positive!', and a chatty paragraph ending in '...so I would call this positive'. Diagnose and fix without weakening the contract.",
+      "code": "label = text.strip().lower()\nif label not in LABEL_MAP:\n    raise ValueError(f\"unparseable model output: {text!r}\")",
+      "questions": [
+        "Why is loosening the check (accept anything containing 'positive') the wrong fix?",
+        "Write the correct fix — parsing that stays strict on semantics but fair on formatting."
+      ],
+      "answer": [
+        "Substring matching 'contains positive' would also accept 'not positive', 'was positive but downgraded', or a paragraph that mentions the word in passing — it converts a loud, honest failure into a silent wrong label, which is exactly the failure mode Chapter 4 says to engineer around. The contract's value is that every label that passes is *semantically* one of the five trained classes.",
+        "Correct fix: normalize FORMAT, not semantics. 1) Strip punctuation and surrounding boilerplate: label = text.strip().rstrip('!.').lower(). 2) If the output is longer than the label set, extract the final answer with a bounded pattern anchored to the label vocabulary, e.g. a regex over exactly the five phrases and take the LAST match (models restate their answer at the end), else raise. 3) Log every parse repair with the raw text so the fix is auditable. Also root-cause: if the adapter emits chat boilerplate, your prompt is drifting from the trained format — re-diff your prompt against the repository's before shipping. Score yourself 3 only if the raise remains reachable and tested."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 4.2"
+    },
+    {
+      "t": "p",
+      "text": "Sample-data run on a 20-item benchmark: accuracy 0.85, weighted F1 0.84 — gate passes. Your numbers are yours; the audit points are: labels were fixed BEFORE the model ran (no retrofitting), the result is recorded with the adapter ID and date, and near-miss items (ambiguous headlines) are noted rather than argued. If you scored below 0.75: inspect the five misses by hand — usually they share a pattern (questions-as-headlines, sarcasm, mixed guidance language) that tells you what more labeling or a better adapter would fix."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 4.3"
+    },
+    {
+      "t": "p",
+      "text": "Expected pattern (sample data): exact instruction ~0.85 accuracy; paraphrase a few points lower; no instruction collapses toward single-class predictions and unparseable outputs. The pattern IS the lesson from Chapter 5: the adapter learned a format, and format drift taxes accuracy before intelligence even enters the conversation. Report the table, not just the winner — the drop curve is evidence your future self needs when someone 'simplifies' the prompt in a refactor."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 4.4"
+    },
+    {
+      "t": "p",
+      "text": "A passing procedure: (1) rerun YOUR labeled benchmark on the candidate adapter and require it to clear the same gate; (2) rerun the prompt-sensitivity table — the new adapter must match the trained-prompt format or you retrain your conventions; (3) rerun Chapter 6's aggregation and diff the daily score distributions against the current adapter's (drift check from Chapter 11); (4) shadow-run in parallel — score live traffic with both models for a week and compare divergences; (5) flip the config flag, keep the old adapter one release as rollback, and record the swap in the provenance ledger. Any step failing blocks the swap — that is the point of writing it down."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 4 rubric",
+      "rows": [
+        [
+          "Benchmark",
+          "20 items labeled honestly",
+          "Can defend each ambiguous label choice",
+          "Benchmark is versioned and grows with production samples"
+        ],
+        [
+          "Evaluation",
+          "Gate computed and recorded",
+          "Can explain weighted F1 vs plain accuracy here",
+          "Runs the gate automatically on every candidate swap"
+        ],
+        [
+          "Contract discipline",
+          "Strict parse enforced",
+          "Can explain why substring matching is a trap",
+          "Parse repairs are logged and the raise stays tested"
+        ]
+      ]
+    }
+  ]
+}

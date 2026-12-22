@@ -1,0 +1,138 @@
+{
+  "id": "lab07",
+  "number": 7,
+  "title": "Lab 7 — Train Your First Agents",
+  "companionChapter": "Chapter 8",
+  "objective": "Run the FinRL four-call skeleton for PPO, A2C, and DQN with provenance logs, then verify the environment's accounting with sanity replays before trusting any model.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab7-check",
+      "title": "Lab 7 — agents trained",
+      "items": [
+        "sentinel/agents/train_rl.py runs the four-call skeleton",
+        "sentinel/agents/run_all.py trains all three algorithms",
+        "Each model saved WITH its train_log.json provenance",
+        "Sanity replay 1: do-nothing policy ≈ equal-weight baseline",
+        "Sanity replay 2: always-buy policy shows visible cost drag",
+        "Training curves inspected (no collapse, no zero-variance rewards)"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex7-1",
+      "points": 30,
+      "prompt": "Train PPO, A2C, and DQN on the same 200k-timestep budget. For each, record training wall-clock time and save the model + provenance log. Report the table."
+    },
+    {
+      "t": "exercise",
+      "id": "ex7-2",
+      "points": 25,
+      "prompt": "Run both sanity replays (do-nothing, always-buy) and verify: do-nothing matches buy-and-hold within ±0.5%; always-buy's final value is visibly lower than buy-and-hold by roughly the compounding of costs. Show the two numbers."
+    },
+    {
+      "t": "exercise",
+      "id": "ex7-3",
+      "points": 25,
+      "prompt": "Reward-scale experiment: retrain PPO with reward_scaling=1e-2 and with 1e-6 (all else fixed). Describe the behavioral difference in training curves and state the default you will keep, with one sentence of why."
+    },
+    {
+      "t": "exercise",
+      "id": "ex7-4",
+      "points": 20,
+      "prompt": "Environment deep-read: open env_stocktrading.py and locate (a) where transaction costs are applied, (b) where the reward is computed, (c) where the turbulence check acts. Quote the three line fragments (with line numbers) as your answer."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg7-1",
+      "scenario": "Training 'works' (loss curves descend) but every replay produces a flat account at exactly 100,000. The agent never trades. Three suspects are proposed: reward scaling too small; epsilon floor too high; actions mapped to zero-size orders. Find the actual cause from the evidence.",
+      "code": "# evidence pack\n# 1. action samples from predict(): array([[0., 0., 0., 0., 0.]])  (all zeros)\n# 2. reward history: tiny but NON-zero, moves with market\n# 3. env log: no trades executed in 502 steps\n# 4. policy entropy: collapsing toward deterministic",
+      "questions": [
+        "Which suspect is the cause, and what evidence rules out the others?",
+        "What is the minimal correct fix, and what would be the maximal (wrong) fix?"
+      ],
+      "answer": [
+        "Suspect 3 is the cause. Evidence: predict returns all-zero action vectors while rewards still move — reward plumbing is alive (rules out scaling, which would show flat reward history, not tiny-but-moving). Epsilon affects exploration during TRAINING, not the greedy predictions we replay with, and entropy collapse is consistent with any converged policy (rules out suspect 2). All-zero action vectors with no trades in the env log points squarely at action mapping: in this environment a zero action encodes 'hold current positions', and the agent started flat, so zero = do nothing forever — it has converged onto the degenerate policy your Lab 6 adversary audit predicted.",
+        "Minimal correct fix: revisit the MDP, not the hyperparameters — the reward as configured pays 'do nothing' in this window (mixed-market window or inactivity penalty from Lab 6), OR the action-space mapping collapses: verify the env's action decoder converts action magnitudes into desired holdings (e.g. buy = +hmax shares) and that your feature window isn't implying 'hold' maximizes value. The maximal WRONG fix: crank exploration or keep retraining with more steps hoping variety appears — treating a design flaw as a sampling problem. Credit requires seeing that the agent is optimizing exactly what was specified."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 7.1"
+    },
+    {
+      "t": "p",
+      "text": "Sample-data table (CPU laptop, will vary on your hardware): PPO 200k steps ≈ 26 min; A2C ≈ 12 min; DQN ≈ 19 min. Points come from the provenance log, not the clock: each entry must name algorithm, timesteps, tickers, window, indicators, cost_pct — Chapter 8's four-line JSON. A model saved without its log scores 0 on this exercise; that is the rule, not harshness."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 7.2"
+    },
+    {
+      "t": "p",
+      "text": "Expected sample numbers: do-nothing replay final value 100,000.00 → matches equal-weight buy-and-hold constructed at the same start (e.g. 100,000.00 by construction when positions start flat — the replay proves the environment's cash/position accounting is coherent); always-buy replay final ≈ 99,180 — the visible cost drag of entering all five names at once (5 × 0.1% entry cost ≈ 0.5%, compounded by daily mark-to-market noise). Acceptance: |do-nothing − baseline| ≤ 0.5% and always-buy strictly below it. If do-nothing drifts from baseline, the env's accounting or your replay loop is buggy — do not proceed to model comparison until this passes."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 7.3"
+    },
+    {
+      "t": "p",
+      "text": "At 1e-2, raw daily returns (~±1-3%) multiplied by 100 produce rewards of order 1-3 — large enough that PPO's value-loss term dominates early and training oscillates. At 1e-6, rewards shrink to ~1e-6 — gradients vanish below noise and the policy barely updates (curves look like flatlines with occasional jumps). The 1e-4 default sits in the band where returns are O(0.1) — big enough to learn from, small enough to keep value estimates tame. Keep 1e-4 unless a measured reason says otherwise; the sentence you write is the deliverable."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 7.4"
+    },
+    {
+      "t": "p",
+      "text": "Locations in finrl/meta/env_stock_trading/env_stocktrading.py (line numbers as of the current master; yours may drift by a few — quote what YOUR checkout shows): (a) cost application inside step(), where each executed trade multiplies price × shares × self.transaction_cost_pct and deducts from cash; (b) reward computed as (new_total_asset − total_asset) * self.reward_scaling near the end of step(); (c) turbulence check at the top of step(), where self.turbulence >= self.turbulence_threshold triggers forced liquidation. Full credit for three real fragments + correct interpretation of each."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 7 rubric",
+      "rows": [
+        [
+          "Training ops",
+          "Three models + logs saved",
+          "Can defend the timestep budget and scaling choice",
+          "Training scripted with seeds + resume support"
+        ],
+        [
+          "Verification",
+          "Both sanity replays pass",
+          "Can explain what each replay rules out",
+          "Sanity replays automated in CI for every env change"
+        ],
+        [
+          "Library fluency",
+          "Three fragments quoted",
+          "Can trace one trade from action to cash",
+          "Can modify the env for a new constraint and prove it via replay"
+        ]
+      ]
+    }
+  ],
+  "cartoon": "cartoon-explore-exploit.png",
+  "cartoonCaption": "Figure L7.1 — Ledger at the fork: your epsilon schedule decides which path wins."
+}

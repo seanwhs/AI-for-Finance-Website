@@ -1,0 +1,34 @@
+{
+  "id": "back",
+  "title": "Closing Pages",
+  "blocks": [
+    { "t": "h2", "text": "Your Twelve-Week Schedule" },
+    { "t": "p", "text": "One lab per week is the design pace: enough time to reach rubric level 2 on every lab, with room for the two labs (7 and 12) that deserve a second week. The schedule below assumes 3-4 hours per week; compress at your own risk — the debugging challenges are not skippable, and they are where the learning concentrates." },
+    { "t": "table", "caption": "The workbook schedule", "headers": ["Week", "Lab", "Milestone you can demo"], "rows": [
+      ["1", "Lab 1 — Environment", "One-command reproducible setup + sealed secrets"],
+      ["2", "Lab 2 — Data pipeline", "Gate that fails loudly on dirty data"],
+      ["3", "Lab 3 — Language model probes", "Hallucination probe report"],
+      ["4", "Lab 4 — FinGPT scoring", "Labeled benchmark + passing gate"],
+      ["5", "Lab 5 — Sentiment pipeline", "Rerun-identical daily scores"],
+      ["6", "Lab 6 — MDP design", "Reviewed MDP worksheet"],
+      ["7", "Lab 7 — Train agents (two weeks)", "Three models + passing sanity replays"],
+      ["8", "Lab 7 cont.", "Four-call skeleton explained to a colleague"],
+      ["9", "Lab 8 — Metrics & seeds", "Five-seed spread table"],
+      ["10", "Lab 9 — Forensics", "Fixed pipeline + certified checklist"],
+      ["11", "Lab 10 — Service & guardrails", "Containerized service, kill-switch drill"],
+      ["12", "Labs 11–12 — Capstone", "Honest A/B result + one-page report"]
+    ] },
+    { "t": "h2", "text": "The Completion Profile" },
+    { "t": "p", "text": "Record your twelve rubric scores (1-3 per dimension) and read the profile honestly. **All 1s** means you completed every lab — a real achievement, and the right moment to run the labs a second time, faster and deeper. **Mostly 2s** means you understood the machinery — you are ready to contribute to a production AI-finance codebase under supervision. **Any 3s** means you have begun transferring patterns: teach that lab to someone else to consolidate it. A profile of 2s and 3s across Labs 2, 8, 9, and 10 — data, evaluation, forensics, packaging — is, in our training practice, the signature of an engineer we would trust with the guardrails chapter of a real system." },
+    { "t": "table", "caption": "Completion profile — fill in after each lab", "headers": ["Dimension", "Labs", "Your scores", "Pattern you notice"], "rows": [
+      ["Environment & ops", "1, 10", "____", "____"],
+      ["Data discipline", "2, 5, 11", "____", "____"],
+      ["Model craft", "3, 4, 7", "____", "____"],
+      ["Design & evaluation", "6, 8, 12", "____", "____"],
+      ["Integrity & forensics", "9, 12", "____", "____"]
+    ] },
+    { "t": "callout", "variant": "golden", "title": "The final word", "text": "You built a system that fetches honestly, scores with provenance, trains with discipline, evaluates with spreads, packages with guardrails, and reports with proportionate claims. Whatever the next system is, the checklist travels with you. That was always the deliverable.", "note": "" },
+    { "t": "h2", "text": "Where the Numbers in This Workbook Come From" },
+    { "t": "p", "text": "Every numeric result shown in these labs is labeled sample data: values generated for teaching so answer keys can demonstrate what plausible outputs look like. Your runs will produce different numbers — different library builds, different random seeds, and live-updating data sources guarantee it. The answer keys therefore grade method, not magnitude: arithmetic that checks out, evidence recorded per claim, and invariants that hold. If you ever need to verify a sample figure's arithmetic, tutorial Part 04 reproduces the metric derivations line by line." }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "id": "lab11",
+  "number": 11,
+  "title": "Lab 11 — The Sentiment Join",
+  "companionChapter": "Chapter 12",
+  "objective": "Merge daily sentiment into the price panel the safe way, catch the planted lookahead join in a broken fixture, and prove the fixed join with a shift-table demonstration.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab11-check",
+      "title": "Lab 11 — join verified",
+      "items": [
+        "sentinel/features/join_sentiment.py implements the one-bar lag join",
+        "Broken fixture (no lag) identified as lookahead — with the demonstration row",
+        "Shift-table printed for one ticker showing T-published → T+1-visible",
+        "Zero-article days survive the join as explicit zeros",
+        "Row-count invariant checked (join multiplies nothing, drops nothing)"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex11-1",
+      "points": 30,
+      "prompt": "Run the broken fixture join (sentiment joined same-day). Identify the poisoned rows for a ticker with a Friday-evening scandal headline: what does the agent 'know' at Friday's close that it could not have known?"
+    },
+    {
+      "t": "exercise",
+      "id": "ex11-2",
+      "points": 25,
+      "prompt": "Print the shift-table for the fixture ticker: date published, raw score, lagged score, and the first decision date that may use it. Verify three rows by hand."
+    },
+    {
+      "t": "exercise",
+      "id": "ex11-3",
+      "points": 25,
+      "prompt": "Invariants: write and run three assertions on the joined panel — row count preserved, every sentiment value in the joined row is dated ≤ decision-date minus one bar, and no NaN 'sentiment ghosts' beyond explicit zeros."
+    },
+    {
+      "t": "exercise",
+      "id": "ex11-4",
+      "points": 20,
+      "prompt": "Convention essay (150 words): defend or attack the one-bar lag for daily bars, given weekend effects. State the convention you will ship and its one documented cost."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg11-1",
+      "scenario": "After joining sentiment, your backtest improves from +9% to +31% (sample data). Two engineers disagree: one says 'the feature works', the other says 'the join leaks'. The joined panel has a subtle signature — find it.",
+      "code": "# evidence pack: joined panel for ticker AAPL around a known event\n# date       close   sent_lag1  raw_sentiment(date of publication)\n# 2021-03-12  125.4     0.0      (no articles)\n# 2021-03-15  124.9    +1.0      strong positive published 2021-03-15 07:30 ET\n# 2021-03-16  129.8    +0.5      ...\n# note: AAPL jumped +3.9% on 2021-03-15 and the agent was long into it",
+      "questions": [
+        "Which signature betrays leakage, and what does the +1.0 at the 2021-03-15 row actually mean?",
+        "What would the SAFE join have shown at that row, and what is the expected honest improvement band?"
+      ],
+      "answer": [
+        "The signature: on 2021-03-15 the joined row carries sent_lag1 = +1.0 for a headline published 07:30 ET THAT MORNING — before the close the agent trades at. With a proper one-bar lag, the 03-15 row could only carry sentiment published on or before 03-12. A same-day join means the agent 'reacts' to intraday news at the close it was already pricing in; the +3.9% jump being 'explained' by the feature is the leak harvesting the move. The +1.0 at that row is not a lagged value at all — it is the same-day value wearing the lag column's name.",
+        "The safe join shows sent_lag1 = 0.0 (or the last pre-event value) on 03-15, with the +1.0 first visible on 03-16 — after the move it claims to predict. Honest improvement expectation: the +9% baseline becomes something modest and noisy across seeds (sample-data band: +9% to +14%), because real daily-bar sentiment alpha is regime-level, not jump-level. A same-day join that doubles the result is the classic mirage from Chapter 10's cartoon — shimmering exactly where you are thirsty."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 11.2"
+    },
+    {
+      "t": "p",
+      "text": "Expected shift-table rows (sample data): published 2021-03-15 → lagged visible 2021-03-16 → first usable decision 2021-03-16's close; published Friday 2021-03-19 (after close) → visible Monday 2021-03-22 (the trading calendar's next bar — reindexing to the calendar is what makes weekends honest); published 2021-03-10 → visible 2021-03-11. The hand-verification requirement is the point: three rows traced from publication to first-usable decision, each with the calendar date arithmetic shown."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 11.3"
+    },
+    {
+      "t": "p",
+      "text": "Three assertions, as code: (1) len(joined) == len(features) and the merge is many-to-one per ticker-date (assert on unique (tic, date) keys after join). (2) For every row, every sentiment-bearing column joins to a publication date ≤ decision_date − 1 bar — verified by keeping the publication date alongside during the merge and asserting on it (then dropping the helper column). (3) Sentiment columns contain only {lagged values, explicit 0.0} — no NaNs and no values outside the label-map range; NaN here means a broken reindex, and 'explicit zeros' means n_articles_lag1 == 0 accompanies them. All three live in sentinel/tests/test_join.py and run in CI."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 11.4"
+    },
+    {
+      "t": "p",
+      "text": "Defense of the one-bar lag (majority position): it is conservative, simple, and audit-friendly — every agent decision can provably point to information that existed before the previous close. The weekend nuance: Friday-published sentiment becomes visible Monday, even though part of Friday's late session may have already reacted; the cost of the convention is slightly stale Friday-evening information, accepted in exchange for provable safety. An attack worth credit: intraday-aware pipelines (minute bars + timestamped ingestion) can justify same-day use with sub-daily cutoffs — but that inherits a data-infrastructure burden and a new class of alignment bugs. Ship statement: 'one-bar lag on daily bars; documented cost: Friday-evening sentiment is usable only Monday; revisit only with a timestamped intraday pipeline and its own test suite.'"
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 11 rubric",
+      "rows": [
+        [
+          "Join discipline",
+          "Lagged join implemented",
+          "Can demonstrate the leak on the poisoned row",
+          "Wrote the convention statement into project docs"
+        ],
+        [
+          "Verification",
+          "Three invariants pass",
+          "Invariants fail correctly on the broken fixture",
+          "Join tests are CI-gated for every feature change"
+        ],
+        [
+          "Judgment",
+          "Essay takes a position",
+          "Essay names the cost of the convention",
+          "Essay anticipates the intraday counter-argument fairly"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "front",
+  "title": "Front Matter",
+  "blocks": [
+    { "t": "h2", "text": "How to Use This Workbook" },
+    { "t": "p", "text": "This workbook is the doing half of *AI for Finance: From Language Models to Trading Agents*. Every lab maps to one main-book chapter, and every lab follows the same rhythm: a short brief, an interactive setup checklist, graded exercises, at least one debugging challenge where you fix deliberately broken code, an architecture worksheet when the chapter has a design decision, and a self-assessment rubric. **Complete answer keys appear at the end of each lab** — attempt first, check second; the learning is in the attempt." },
+    { "t": "p", "text": "Three conventions. First, point values sum to 100 per lab, so a percentage score is always meaningful. Second, code you must write goes in the `sentinel/` project created in Lab 1; every listing that references exact paths means those exact paths. Third, numbers shown in this workbook are **sample data** for teaching — your computed values will differ, and that is expected; the answer keys explain how to judge whether *your* number is right." },
+    { "t": "table", "caption": "Lab map — what to read, what to build, what proves it", "headers": ["Lab", "Builds on", "Main Book", "You will produce"], "rows": [
+      ["1. The Trustworthy Environment", "Environment + config", "Ch. 2", "Working venv, pinned requirements, sealed secrets"],
+      ["2. The Data Pipeline", "OHLCV + quality gate", "Ch. 3", "features.parquet + a gate that fails loudly"],
+      ["3. Meet a Language Model", "Tokens & temperature", "Ch. 4", "A hallucination probe report"],
+      ["4. Score Like FinGPT", "Adapter + eval gate", "Ch. 5", "Your 20-item labeled benchmark + gate result"],
+      ["5. Sentiment as a Signal", "Dedupe + aggregate", "Ch. 6", "sentiment_daily.parquet with visible missingness"],
+      ["6. Design Your MDP", "RL frame", "Ch. 7", "A written MDP design that survives review"],
+      ["7. Train the Agent", "FinRL skeleton", "Ch. 8", "Three trained models with provenance logs"],
+      ["8. Metrics & Seeds", "Sharpe, drawdown, seeds", "Ch. 9", "A five-seed metric table"],
+      ["9. Backtest Forensics", "Bias hunting", "Ch. 10", "A fixed pipeline + completed checklist"],
+      ["10. Package the Service", "FastAPI + Docker", "Ch. 11", "A containerized service with guardrails"],
+      ["11. The Sentiment Join", "As-of discipline", "Ch. 12", "A fixed lookahead bug + proof"],
+      ["12. Capstone & Report", "Everything", "Ch. 12", "The A/B result and the one-page report"]
+    ] },
+    { "t": "h2", "text": "The Self-Assessment Rubric Convention" },
+    { "t": "p", "text": "Each lab ends with a three-level rubric: **1 = Followed** (you completed the steps), **2 = Understood** (you can explain why each step exists), **3 = Transferred** (you can apply the pattern to a new problem or teach it). Be honest in self-scoring — level 3 requires doing the lab twice or teaching it to someone. The workbook's final page collects your twelve scores into a completion profile." },
+    { "t": "h2", "text": "About the Author" },
+    { "t": "p", "text": "Sean Wong is an Enterprise Architect, AI-Native Full-Stack Developer, and ACTA-certified Technical Trainer based in Singapore. He works at the intersection of agentic AI engineering and cybersecurity operations, designing secure, AI-augmented systems for high-stakes environments. Through training in Singapore and regulated industries, he helps engineers and technical leaders move from experimental AI pilots to resilient production systems. The labs here are drawn from that training practice: every exercise has been broken and fixed by real learners, which is exactly why the debugging challenges feel the way they do." },
+    { "t": "callout", "variant": "golden", "title": "The workbook's only rule", "text": "Never copy a number you cannot reproduce, and never trust a pipeline you have not deliberately broken once. Everything else is commentary." }
+  ]
+}

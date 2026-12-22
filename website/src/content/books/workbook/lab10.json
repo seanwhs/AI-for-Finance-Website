@@ -1,0 +1,138 @@
+{
+  "id": "lab10",
+  "number": 10,
+  "title": "Lab 10 — Package the Service",
+  "companionChapter": "Chapter 11",
+  "objective": "Expose the scoring pipeline as a typed FastAPI service with timeouts and structured errors, containerize it, and install the six guardrails with tests that prove each one trips.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab10-check",
+      "title": "Lab 10 — service operational",
+      "items": [
+        "sentinel/service/app.py exposes /v1/score and /v1/health with typed models",
+        "Every dependency call bounded (timeout constant, no unbounded retries)",
+        "Structured errors returned (422 UNPARSEABLE_OUTPUT, 503 SCORER_UNAVAILABLE)",
+        "docker/Dockerfile builds; three-line deployment test passes on a clean checkout",
+        "All six guardrails implemented with a trip-test for each",
+        "Kill switch flip verified end to end (observe-only mode)"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex10-1",
+      "points": 25,
+      "prompt": "Implement the Chapter 11 service verbatim, add a latency log line per request, and show a curl transcript for: one success, one validation failure, one forced scorer failure."
+    },
+    {
+      "t": "exercise",
+      "id": "ex10-2",
+      "points": 25,
+      "prompt": "Container: build the image, run it, curl the health endpoint from a shell OUTSIDE the project directory, and record the three-line deployment test as a CI script step."
+    },
+    {
+      "t": "exercise",
+      "id": "ex10-3",
+      "points": 30,
+      "prompt": "Implement guardrails 1-3 as code with trip-tests: position-limit rejection, staleness veto, low-confidence 'no opinion' surfacing. Each trip-test must demonstrate the guardrail FIRING on crafted input, and one clean pass."
+    },
+    {
+      "t": "exercise",
+      "id": "ex10-4",
+      "points": 20,
+      "prompt": "Kill-switch drill: flip the flag while the service runs 'trading mode', verify observe-only behavior, flip back, and write the drill into your team's runbook with the exact commands."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg10-1",
+      "scenario": "Under load, p99 latency is 9 seconds and clients time out. The scorer is local and fast when probed. A teammate proposes 'add more uvicorn workers'. Diagnose from the evidence pack first.",
+      "code": "# evidence pack\n# 1. probe: single /v1/score latency = 120ms\n# 2. under load: p50 = 900ms, p99 = 9,000ms\n# 3. memory: model loaded 6 times in the process table\n# 4. CPU: 4 cores, 24 worker threads busy",
+      "questions": [
+        "What is the root cause pattern, and why do 'more workers' make it worse?",
+        "State the fix and the invariant that prevents recurrence."
+      ],
+      "answer": [
+        "The pattern is a cold-start/resource thrash, not a compute problem: evidence 3 shows six full model copies (one per worker fork) competing for the same 4 cores — each worker's first requests reload/swap model memory, and p99 balloons while p50 degrades (evidence 2). More workers multiplies copies and contention: worse p99, more OOM risk. The probe (120 ms) is clean because a single warm process has one model resident.",
+        "Fix: run ONE model-serving process (or one replica per dedicated instance sized for the model), front it with a request queue sized to the model's throughput, scale horizontally by adding INSTANCES (each with its own memory budget) rather than in-process workers, and set the service's worker count = 1 for LLM workloads with uvicorn --workers 1 behind a load balancer. The invariant to write into the README: 'Model memory is the unit of scaling; workers never exceed cores/instances budgeted for model residency.' Credit requires both the diagnosis (evidence-linked) and the written invariant."
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 10.1"
+    },
+    {
+      "t": "p",
+      "text": "Success transcript shows HTTP 200 with label/score/model_id/as_of/digest; validation failure shows 422 with detail.code UNPARSEABLE_OUTPUT (or 400 for schema violations — FastAPI's own validation fires first); forced scorer failure (monkeypatched exception) shows 503 with SCORER_UNAVAILABLE. The latency log line must appear in the service log for the success case with a plausible millisecond figure. Full transcripts in tutorial Part 05."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 10.2"
+    },
+    {
+      "t": "p",
+      "text": "Passing criterion: docker build succeeds from a FRESH clone (proves nothing depends on local state), docker run -p 8000:8000 starts clean as the non-root svc user, and curl http://localhost:8000/v1/health from an unrelated directory returns status ok with the model version. The CI step is three commands — build, run -d, curl — with assertions on each exit code; paste the YAML snippet into your repo's workflow. If your build needs secrets at build time, that is a design smell: models mount at runtime, keys arrive via environment at runtime."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 10.3"
+    },
+    {
+      "t": "p",
+      "text": "Trip-test pattern for each guardrail: craft the offending input, call the guard function or endpoint, assert the exact refusal code and message, then assert a clean input passes. Position limit: target weight 0.50 > max_position_pct 0.35 → REJECTED with the limit named. Staleness veto: bar timestamp older than staleness_threshold → REJECTED with data age reported. Low-confidence: score below confidence floor → returned as label 'no_opinion' with confidence attached — NOT silently dropped (golden rule five: visible uncertainty). Sample implementations in tutorial Part 05; the tests themselves are the graded artifact."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 10.4"
+    },
+    {
+      "t": "p",
+      "text": "Drill script: set KILL_SWITCH=1 (or flip the flag endpoint), immediately POST a would-be trade and observe observe-only response (decision logged, order NOT routed), verify the health endpoint reports mode=observe, flip back, and confirm normal mode. The runbook entry lists trigger conditions (drawdown breach, anomaly alert, human judgment), the exact commands, the expected outputs, and the rollback verification. A kill switch that has never been flipped in rehearsal is a rumor, not a control — the drill IS the deliverable."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 10 rubric",
+      "rows": [
+        [
+          "Service craft",
+          "Typed endpoints + logs",
+          "Can justify each timeout and error code",
+          "Contract is load-tested with a realistic traffic profile"
+        ],
+        [
+          "Packaging",
+          "Three-line test green",
+          "Can explain what the non-root user and healthcheck buy",
+          "CI runs the deployment test on every commit"
+        ],
+        [
+          "Guardrails",
+          "Six guards + trip-tests",
+          "Can narrate what each prevents in incident terms",
+          "Kill-switch drill scheduled quarterly in the runbook"
+        ]
+      ]
+    }
+  ],
+  "cartoon": "cartoon-deploy-guardrails.png",
+  "cartoonCaption": "Figure L10.1 — Guardrails trip-tests: because a net you never tested is a rumor."
+}

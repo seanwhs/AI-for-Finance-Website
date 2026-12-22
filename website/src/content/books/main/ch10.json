@@ -1,0 +1,53 @@
+{
+  "id": "ch10",
+  "number": 10,
+  "title": "Backtesting Without Fooling Yourself",
+  "cartoon": "cartoon-backtest-mirage.png",
+  "cartoonCaption": "Figure 10.1 — The backtest oasis: shimmering, beautiful, and made of heat. Ledger learned to check for sand.",
+  "blocks": [
+    { "t": "p", "text": "Every failed quant fund in history had a beautiful backtest. This chapter is the book's immune system: the biases that inflate results, the discipline that deflates them, and the checklist that makes honesty mechanical rather than aspirational. Nothing here is optional reading — the single most common way intelligent engineers lose credibility is shipping a mirage with a confident smile." },
+    { "t": "h2", "text": "10.1 The Rogues' Gallery" },
+    { "t": "h3", "text": "Lookahead bias" },
+    { "t": "p", "text": "**What**: any use of information at decision time that would not have been available. **Why it matters**: it is invisible — metrics improve, nothing crashes. **When it sneaks in**: indicators computed with centered windows, features joined on today's close but decided after it, sentiment articles timestamped late but attributed early, scalers fit on the full dataset. **How to kill it**: an as-of join (every row may read only data timestamped at or before its decision bar), features built strictly from rolling past windows, and a code review that asks one question — *at the moment of decision, was this number known?*" },
+    { "t": "h3", "text": "Survivorship bias" },
+    { "t": "p", "text": "Backtest on the five companies that thrived and you measure the winners, not the strategy. The fix is universe honesty: use today's liquid names knowingly (fine for teaching), or use point-in-time constituents (necessary for research claims). State which one you did, always." },
+    { "t": "h3", "text": "Overfitting via hyperparameter tuning" },
+    { "t": "p", "text": "Tune hyperparameters against the test window and the test window is no longer a test — it is your training set with better marketing. **How to kill it**: tune on a validation slice carved from the *training* window (walk-forward split), then touch the test window exactly once. If you must iterate, add new out-of-sample data before iterating; never reuse the same slice for tuning and proof." },
+    { "t": "h3", "text": "Cost and capacity fantasy" },
+    { "t": "p", "text": "Zero-transaction-cost backtests reward hyperactive policies; unlimited-size assumptions let a small edge scale to fantasy numbers. Set realistic per-trade costs from Chapter 8's knobs, cap position sizes, and sanity-check that assumed volume is a small fraction of real traded volume on the names you \"trade\"." },
+    { "t": "table", "caption": "Bias quick reference — cause, smell, and fix", "headers": ["Bias", "How it smells", "Fix"], "rows": [
+      ["Lookahead", "Metrics too good; strategy degrades sharply in production", "As-of joins; rolling-only features; scaler fit on train only"],
+      ["Survivorship", "Universe = today's winners; unrealistically smooth equity curve", "Point-in-time universe, or explicitly label the limitation"],
+      ["Tuning leakage", "Test metrics keep improving during tuning", "Validation slice inside train; test window opened once"],
+      ["Cost blindness", "Policy trades hundreds of times/day", "Per-trade costs on; report turnover"],
+      ["Multiple testing", "Twelve variants, best one reported", "Report all runs or adjust expectations; keep a run ledger"]
+    ] },
+    { "t": "h2", "text": "10.2 Walk-Forward Evaluation: The Gold Standard" },
+    { "t": "p", "text": "A single train/test split is one dice roll. **Walk-forward** evaluation rolls the split forward through history: train on years 1–2, test on year 3; then train on years 2–3, test on year 4; and so on. The concatenated out-of-sample segments form a long, honest equity curve, and the *stability* of per-window results tells you whether the policy is robust or a creature of one regime. FinRL's rolling-window application (`stock_trading_rolling_window.py` in the applications folder) implements exactly this pattern — read it after this section and you will find the ideas, not the code, are identical." },
+    { "t": "image", "src": "diagram-workflow-train-test.png", "caption": "Figure 10.2 — The one-way rule: train, test, backtest — data never flows backwards." },
+    { "t": "code", "lang": "python", "label": "sentinel/backtest/walkforward.py — walk-forward, executed honestly", "code": "\"\"\"Walk-forward evaluation with a run ledger.\n\nEach fold: train on [w_start, w_end], replay on the following year.\nEvery run appends to reports/run_ledger.jsonl — the multiple-testing antidote.\n\"\"\"\nimport json\nfrom datetime import date\nfrom config.settings import CONFIG\nfrom sentinel.agents.run_all import train, replay\nfrom sentinel.backtest.metrics import summarize\n\nFOLDS = [((\"2018-01-01\", \"2019-12-31\"), \"2020\"),\n         ((\"2019-01-01\", \"2020-12-31\"), \"2021\"),\n         ((\"2020-01-01\", \"2021-12-31\"), \"2022\")]\n\ndef run_walkforward(algo: str = \"ppo\") -> None:\n    panel = _load_features()\n    ledger_path = CONFIG.reports_dir / \"run_ledger.jsonl\"\n    for (w_start, w_end), test_year in FOLDS:\n        CONFIG.train_start, CONFIG.train_end = w_start, w_end\n        CONFIG.test_start, CONFIG.test_end = f\"{test_year}-01-01\", f\"{test_year}-12-31\"\n        model = train(algo, panel)\n        account = replay(model, panel)\n        row = summarize(f\"{algo} {w_start[:4]}-{w_end[:4]} -> {test_year}\", account)\n        row.update({\"run_at\": date.today().isoformat(), \"seed\": _current_seed()})\n        with open(ledger_path, \"a\") as fh:\n            fh.write(json.dumps(row) + \"\\n\")   # EVERY run gets recorded" },
+    { "t": "callout", "variant": "golden", "title": "Keep a run ledger", "text": "Multiple testing is the quiet killer: try enough variants and one will look brilliant by chance. The antidote is cultural as much as technical — write every run to a ledger (config, seed, metrics, timestamp) and report the *family* of runs, not just the best one. A reviewer who can see the ledger trusts the winner; a reviewer who cannot, should not." },
+    { "t": "h2", "text": "10.3 The Backtest Release Checklist" },
+    { "t": "p", "text": "Before any backtest result is shown to anyone, run the checklist. It is deliberately short — ten items you can verify in fifteen minutes — and Lab 9 in the workbook turns each item into a checkbox with a demonstration of what failing it looks like." },
+    { "t": "list", "ordered": true, "items": [
+      "Data passed the quality gate (Chapter 3) for *every* window used.",
+      "All features are backward-looking rolling transforms; no centered windows.",
+      "Scalers and any fitted transforms were computed on train data only.",
+      "The test window was opened exactly once, after all tuning.",
+      "Transaction costs are non-zero and match your real venue assumptions.",
+      "Position sizes are capped; traded volume is a small fraction of market volume.",
+      "At least five training seeds per strategy; spread reported, not just the mean.",
+      "Buy-and-hold baseline computed on the identical window with identical costs.",
+      "Every run is in the ledger, including the embarrassing ones.",
+      "The claim attached to the result is proportionate to the evidence."
+    ] },
+    { "t": "cartoon", "src": "cartoon-backtest-mirage.png", "caption": "Figure 10.3 — Professor Hoot's field guide to mirages: shimmering curves appear exactly where you are thirstiest for them.", "note": "The mirage rule: the more you want a result to be true, the more skeptical you must be of the machinery that produced it. Enthusiasm is the bias amplifier nobody puts in the diagram." },
+    { "t": "keyconcepts", "points": [
+      { "term": "Lookahead bias", "meaning": "Using information at decision time that was not yet available; the invisible inflator of every metric." },
+      { "term": "Survivorship bias", "meaning": "Evaluating on a universe filtered by today's success; measures winners, not strategy." },
+      { "term": "Walk-forward evaluation", "meaning": "Rolling train/test splits through history; the concatenated out-of-sample curve is the honest one." },
+      { "term": "Run ledger", "meaning": "A complete record of every experiment (config, seed, metrics) — the structural antidote to multiple testing." },
+      { "term": "Turnover", "meaning": "How much the strategy trades; the multiplier on costs and the lie detector for cost-free backtests." }
+    ] }
+  ]
+}

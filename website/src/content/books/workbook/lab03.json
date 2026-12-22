@@ -1,0 +1,135 @@
+{
+  "id": "lab03",
+  "number": 3,
+  "title": "Lab 3 — Meet a Language Model",
+  "companionChapter": "Chapter 4",
+  "objective": "Build working intuition for tokens, context, temperature, and hallucination by running a small probe suite — before any FinGPT dependency enters the picture.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab3-check",
+      "title": "Lab 3 — probe environment ready",
+      "items": [
+        "A tokenizer loaded (any small model, e.g. gpt2, is fine for counting)",
+        "Probe script runs three temperatures on the same prompt",
+        "Hallucination probe designed with a verifiable ground truth",
+        "Probe report written (prompts, outputs, your verdicts)",
+        "One-sentence 'temperature policy' drafted for your own pipelines"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex3-1",
+      "points": 20,
+      "prompt": "Tokenize the sentence 'TechCo beats Q3 estimates; raises full-year view.' with a real tokenizer. How many tokens? Which words split into multiple tokens? Why does that matter for context budgets?"
+    },
+    {
+      "t": "exercise",
+      "id": "ex3-2",
+      "points": 25,
+      "prompt": "Run the same finance prompt at temperature 0.0, 0.7, and 1.2 (sample data fixture or any accessible model). Describe what changes in the output's stability and usefulness, and state where each setting belongs in a pipeline."
+    },
+    {
+      "t": "exercise",
+      "id": "ex3-3",
+      "points": 35,
+      "prompt": "Hallucination probe: ask a model five finance questions with exact-number answers you can verify from a filing or dataset you control (e.g. a company's FY2020 revenue from a filing you keep open). Record each answer, mark right/wrong, and compute the error rate. Write the two-paragraph lesson."
+    },
+    {
+      "t": "exercise",
+      "id": "ex3-4",
+      "points": 20,
+      "prompt": "Context budget: your pipeline can afford 2,000 tokens of input per call. Estimate the tokens of your five-ticker daily news digest (about 40 headlines averaging 25 tokens each) and say what you must cut, join, or retrieve to fit."
+    },
+    {
+      "t": "h2",
+      "text": "Debugging Challenge"
+    },
+    {
+      "t": "debug",
+      "id": "dbg3-1",
+      "scenario": "A teammate's summarizer 'sometimes lies': identical input, different facts across runs. Their code sets temperature=1.0 for 'quality'. Diagnose and fix.",
+      "code": "# summarizer config as submitted\nmodel = load_base_model()\nresponse = model.generate(prompt, temperature=1.0, do_sample=True)\nreturn response",
+      "questions": [
+        "What is the actual root cause?",
+        "Rewrite the call for a reproducible pipeline, and name what you lose."
+      ],
+      "answer": [
+        "The root cause is sampling: temperature 1.0 with do_sample=True draws each token from the model's probability distribution, so run-to-run variation is by design, not a bug. Two different sampled summaries can legitimately assert different 'facts' when the model is uncertain — and in finance, the fluent wrong variant gets quoted. The bigger issue is that 'quality' was never defined: without an eval, the knob was set by vibe.",
+        "Fix: do_sample=False (greedy decoding) — or if sampling is required for another reason, fix a seed and record it alongside the output. What you lose: wording variety and 'creativity', which no financial pipeline needs at scoring time. What you gain: byte-identical outputs across reruns, which is what lets a cached pipeline (Chapter 6) and an auditor trust the record. Policy sentence to adopt: 'Deterministic decoding for anything that feeds a decision; sampling only for human-facing drafts, clearly labeled.'"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 3.1"
+    },
+    {
+      "t": "p",
+      "text": "With a GPT-style BPE tokenizer the sentence is typically about 12-15 tokens: common words ('beats', 'estimates') stay whole, while rare words split — 'TechCo' and 'full-year' usually break into two or three pieces. Sample data results will vary by tokenizer version; the number and the splits are what matter. Why it matters: context windows and pricing are counted in tokens, so an accurate token budget (not character count) determines how much evidence fits in a prompt — Chapter 4's retrieval motivation."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 3.2"
+    },
+    {
+      "t": "p",
+      "text": "At 0.0 the output is identical every run — right for scoring, tagging, extraction, anything feeding a decision. At 0.7 outputs vary pleasantly in phrasing — right for human-facing drafts where a reviewer will catch slips. At 1.2 outputs become florid and occasionally incoherent, and 'facts' drift between runs — right nowhere in a pipeline; at most for ideation, clearly labeled. The lab earns its points from the *policy* you wrote, not from the prose."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 3.3"
+    },
+    {
+      "t": "p",
+      "text": "Design matters more than the score: pick questions with exact, checkable answers (filing revenue, share counts, index membership dates) and a ground truth you physically possess. Typical sample outcome on a general chat model: two or three of five exact numbers wrong, often confidently, sometimes with plausible-but-wrong magnitudes. The two-paragraph lesson should land on Chapter 4's law — models generate plausibility, not truth; exact figures must come from sources you control, with the model *reading* them rather than *remembering* them — and on the structural fix: deterministic tools for facts, prompts that permit 'insufficient information', and outputs that carry citations."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 3.4"
+    },
+    {
+      "t": "p",
+      "text": "40 headlines x ~25 tokens = ~1,000 tokens for headlines alone; add instruction text and output scaffolding and the digest runs close to the 2,000-token budget. Options that earn credit: summarize per ticker (5 x 200 tokens), retrieve only the top-k headlines by relevance instead of all 40, strip boilerplate before counting, or batch by ticker across calls. The un-credit answer: 'hope the model handles it' — context overflow either truncates (silently dropping evidence) or errors, and neither is a design."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 3 rubric",
+      "rows": [
+        [
+          "Mechanics",
+          "Probes run and recorded",
+          "Can explain tokenization's effect on budgets",
+          "Chooses decode settings per task without hesitation"
+        ],
+        [
+          "Hallucination",
+          "Probe executed with ground truth",
+          "Can state the error rate and its cause",
+          "Designs prompts/tools so exact facts come from sources"
+        ],
+        [
+          "Policies",
+          "Personal temperature policy drafted",
+          "Policy distinguishes decision-paths from drafts",
+          "Policy is written into your project's README for the team"
+        ]
+      ]
+    }
+  ]
+}

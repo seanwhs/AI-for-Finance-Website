@@ -1,0 +1,141 @@
+{
+  "id": "lab06",
+  "number": 6,
+  "title": "Lab 6 — Design Your MDP on Paper",
+  "companionChapter": "Chapter 7",
+  "objective": "Write a complete MDP design for a trading problem — states, actions, reward, episode boundaries — and stress-test it against the three classic reward failures before any code exists.",
+  "blocks": [
+    {
+      "t": "h2",
+      "text": "Setup Checklist"
+    },
+    {
+      "t": "checklist",
+      "id": "lab6-check",
+      "title": "Lab 6 — design reviewed",
+      "items": [
+        "MDP worksheet completed for YOUR chosen trading problem",
+        "Reward function written as an explicit formula with every term justified",
+        "Adversarial read-through performed: how do I maximize reward while doing the wrong thing?",
+        "Episode boundaries defined (start, end, forced events)",
+        "Design reviewed by one other person (or aloud, alone — rubber-duck style)"
+      ]
+    },
+    {
+      "t": "h2",
+      "text": "Exercises (100 points)"
+    },
+    {
+      "t": "exercise",
+      "id": "ex6-1",
+      "points": 40,
+      "prompt": "Complete the architecture worksheet below for a daily-bar momentum agent on your five-ticker universe. Every cell must be concrete: column names, units, ranges."
+    },
+    {
+      "t": "exercise",
+      "id": "ex6-2",
+      "points": 20,
+      "prompt": "For your reward function, run the adversary's audit: name at least two degenerate policies that would score well while being wrong, and the term that blocks each."
+    },
+    {
+      "t": "exercise",
+      "id": "ex6-3",
+      "points": 20,
+      "prompt": "Epsilon schedule: for DQN on 200k timesteps, propose a decay (start, floor, horizon) and justify each number in one sentence."
+    },
+    {
+      "t": "exercise",
+      "id": "ex6-4",
+      "points": 20,
+      "prompt": "Gamma: a treasury team asks why an RL agent needs a discount factor when finance already has discount rates. Answer them in under 100 words, correctly connecting the two ideas."
+    },
+    {
+      "t": "h2",
+      "text": "Architecture Worksheet"
+    },
+    {
+      "t": "worksheet",
+      "id": "ws6-1",
+      "title": "MDP design sheet (momentum agent, daily bars)",
+      "fields": [
+        {
+          "label": "State",
+          "prompt": "Exact observation vector: which columns, which lags, which scalers — and why each earns its place. Budget: no more than 30 numbers."
+        },
+        {
+          "label": "Actions",
+          "prompt": "Action space (discrete {buy, sell, hold} or continuous weights), per-step sizing rule, and illegal actions."
+        },
+        {
+          "label": "Reward",
+          "prompt": "Formula: r_t = ... (include cost term, scale term, any risk penalty; name the units)."
+        },
+        {
+          "label": "Episode",
+          "prompt": "Window length, terminal condition, forced liquidation rule at episode end (and why)."
+        },
+        {
+          "label": "Constraints",
+          "prompt": "Position caps, turbulence gating, staleness veto — where each lives (env vs policy vs service)."
+        }
+      ],
+      "answer": "Model answer skeleton (sample design — compare structure): State — per ticker: ret_1d, rsi_14, macd, distance-to-ma_50 in bps, vol_20 (all as of yesterday's close), plus current position (units) and cash fraction; ~20 numbers, standardized with train-window scalers. Actions — discrete {buy 25%, sell 25%, hold} applied per rebalance step to the equal-weight book; shorting illegal (no borrow model). Reward — r_t = (V_t − V_t−1)/V_t−1 − c·|trade_t|/V_t−1 − λ·vol_20_t·|position_t|, λ=0.1, all terms dimensionless. Episode — one rolling 2-year window; terminal at window end with forced liquidation at close (a policy that never exits is a policy we cannot audit). Constraints — position cap enforced in the env (never trust the policy), turbulence threshold from FinRL's env family, staleness veto at the service layer. Full worked example and review dialogue in tutorial Part 03."
+    },
+    {
+      "t": "h2",
+      "text": "Answer Key"
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 6.2"
+    },
+    {
+      "t": "p",
+      "text": "Classic degenerate pairs: (1) The Do-Nothing policy — in a falling window, zero cost beats any trade's negative reward; blocked by ensuring the window mix includes up-markets, or by a tiny inactivity penalty when position=0 for a full episode. (2) The Churner — with no cost term, alternating buy/sell harvests noise; blocked by the c·|trade| term, which makes churn negative-EV. (3) The Concentrator — rewards maxed by piling into the most volatile ticker; blocked by position caps in the environment (not the reward — the agent must be *unable*, not merely discouraged). Credit requires naming the blocking term for each."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 6.3"
+    },
+    {
+      "t": "p",
+      "text": "Sample schedule: start ε=1.0, floor ε=0.05, linear decay over the first 100k of 200k timesteps. Justifications: 1.0 start because the initial policy is meaningless and early data is precious; floor 0.05 because zero exploration freezes a sub-optimal habit and stochastic markets reward occasional off-policy sampling; half-horizon decay because the second half of training should be dominated by policy improvement on the visited distribution, not new sampling. Any coherent schedule with stated reasons earns full marks — 'default' without reasons earns 1."
+    },
+    {
+      "t": "h3",
+      "text": "Exercise 6.4"
+    },
+    {
+      "t": "p",
+      "text": "Model answer: a discount factor is the same idea as a discount rate, one step more abstract — it sets how much a reward received k steps from now counts today, via γ^k, exactly as a rate r discounts cashflows via (1+r)^k (γ ≈ 1/(1+r_daily)). In RL it does double duty: it encodes time preference AND keeps the infinite sum of future rewards finite so the math converges. In our daily-bar setting γ=0.99 corresponds to a daily rate near 1%, i.e. a horizon of roughly 100 effective days — a deliberate statement about how far ahead the agent should care."
+    },
+    {
+      "t": "h2",
+      "text": "Self-Assessment Rubric"
+    },
+    {
+      "t": "rubric",
+      "title": "Lab 6 rubric",
+      "rows": [
+        [
+          "MDP completeness",
+          "Worksheet filled concretely",
+          "Every column/lag/term justified to a reviewer",
+          "Design reused for a second problem with only cell edits"
+        ],
+        [
+          "Reward design",
+          "Formula explicit with units",
+          "Degenerate policies named and blocked",
+          "Reward unit-tested on synthetic trajectories"
+        ],
+        [
+          "Foresight",
+          "Constraints placed correctly",
+          "Can explain env-vs-policy-vs-service enforcement layers",
+          "Design doc is the onboarding doc for the next engineer"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "front",
+  "title": "Front Matter",
+  "blocks": [
+    { "t": "h2", "text": "How to Read This Book" },
+    { "t": "p", "text": "This book is designed to be read two ways: cover to cover as a build-along, or chapter by chapter as a reference you reach for when a specific problem lands on your desk. If you are new to AI in finance, read linearly — every chapter assumes only what the previous chapters taught. If you already work with models and just need the financial AI specifics, Chapters 4 through 10 are the fastest route, and the chapter map below tells you where each capability lives." },
+    { "t": "p", "text": "Every major concept in this book is examined through the same four questions, in the same order: **What** is it? **Why** does it matter? **When** should you use it (and, just as important, when should you not)? And **How** does it work in practice, step by step, with runnable code? If you ever feel lost, come back to those four questions — they are the scaffolding of the whole book." },
+    { "t": "p", "text": "You will meet two recurring characters. **Ledger** is a small, endlessly curious robot with a gold-coin body; Ledger is you, six months ago, asking the questions everyone is too proud to ask. **Professor Hoot** is a patient owl in round spectacles who appears beside the golden rules of trustworthy finance AI. When Professor Hoot speaks, slow down — those sentences are the ones that quietly prevent disasters." },
+    { "t": "callout", "variant": "golden", "title": "The Golden Rule", "text": "Capability is not trustworthiness. Every important number needs a source, every conclusion needs a rationale, every action needs an owner, and every release needs an evaluation you actually ran. Keep that rule in mind and the rest of the book is just engineering." },
+    { "t": "h3", "text": "A note on the examples" },
+    { "t": "p", "text": "All tickers used in worked examples (AAPL, MSFT, JPM, XOM, AVGO) are real, liquid US names, but **every number computed from them in this book is sample data** generated for teaching, not live market data and not investment advice. Where a result is invented to make a pattern visible, it is explicitly labeled as sample data. Never copy a number out of this book into a decision. Copy the *method* instead." },
+    { "t": "h3", "text": "What you will build" },
+    { "t": "p", "text": "By the final chapter you will have assembled **Sentinel**: a sentiment-augmented trading research pipeline that ingests market data, scores financial news with FinGPT, engineers features, trains a reinforcement learning agent with FinRL, backtests it honestly, and packages the whole thing behind an API with guardrails and monitoring. Every chapter contributes one module, and the Companion Workbook gives you a lab for each one." },
+    { "t": "table", "caption": "Where each capability lives", "headers": ["Capability", "Main Book", "Workbook Lab", "Tutorial Part"], "rows": [
+      ["Environment, configuration, and data pipeline", "Chapters 2–3", "Labs 1–2", "Part 01"],
+      ["FinGPT sentiment scoring", "Chapters 4–6", "Labs 3–4", "Part 02"],
+      ["Reinforcement learning and FinRL agents", "Chapters 7–9", "Labs 5–7", "Part 03"],
+      ["Honest backtesting and metrics", "Chapter 10", "Lab 8", "Part 04"],
+      ["Production packaging and guardrails", "Chapter 11", "Labs 9–10", "Part 05"],
+      ["Sentiment-augmented capstone", "Chapter 12", "Labs 11–12", "Part 05"]
+    ] },
+    { "t": "h2", "text": "About the Author" },
+    { "t": "p", "text": "Sean Wong is an Enterprise Architect, AI-Native Full-Stack Developer, and ACTA-certified Technical Trainer based in Singapore. He works at the intersection of agentic AI engineering and cybersecurity operations, designing secure, AI-augmented systems for high-stakes environments. Through training in Singapore and regulated industries, he helps engineers and technical leaders move from experimental AI pilots to resilient production systems." },
+    { "t": "p", "text": "This book reflects the lessons of that work: that the hard part of AI in finance is rarely the model, and almost always the discipline around it — data provenance, deterministic calculation, honest evaluation, least-privilege access, and a human who can say no. Sean writes and trains with one conviction: the teams who understand the whole pipeline, end to end, build systems that survive contact with production." },
+    { "t": "h2", "text": "A Word of Caution (Read This One Twice)" },
+    { "t": "p", "text": "Nothing in this book is financial advice. The techniques here are for research, education, and system engineering. Financial markets are adversarial, partially random, and unforgiving of overconfidence; a strategy that backtests beautifully can still lose money for reasons no model predicted. Treat every agent you build as an *analysis instrument* — something that helps a human think — until it has survived serious risk review, paper trading, and governance sign-off in your own jurisdiction." }
+  ]
+}
