@@ -75,8 +75,16 @@ export default function Game() {
         <Badge variant="draft">Reinforces Chapters 7–10</Badge>
       </div>
 
-      <div className="relative overflow-hidden rounded-2xl border border-gold/40 bg-[#0b1220]">
-        <Canvas camera={{ position: [0, 4.2, 9], fov: 60 }} dpr={[1, 2]}>
+      <div className="relative h-[560px] overflow-hidden rounded-2xl border border-gold/40 bg-[#0b1220]">
+        <Canvas
+          camera={{ position: [0, 4.2, 9], fov: 60 }}
+          dpr={[1, 2]}
+          onPointerDown={(e) => {
+            // tap or click the left/right half to change lane
+            const box = e.currentTarget.getBoundingClientRect();
+            control.current[e.clientX < box.left + box.width / 2 ? "left" : "right"] = true;
+          }}
+        >
           <fog attach="fog" args={["#0b1220", 26, 92]} />
           <ambientLight intensity={0.5} />
           <directionalLight position={[6, 10, 4]} intensity={1.1} />
@@ -115,8 +123,8 @@ export default function Game() {
 
         {/* idle / over overlays */}
         {phase === "idle" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-sm">
-            <div className="max-w-md rounded-2xl border border-gold/40 bg-ink/90 p-7 text-center text-white">
+          <div className="absolute inset-0 flex overflow-y-auto p-3 bg-black/55 backdrop-blur-sm">
+            <div className="m-auto max-w-md rounded-2xl border border-gold/40 bg-ink/90 p-7 text-center text-white">
               <p className="text-lg font-bold text-gold">You are the trading agent</p>
               <p className="mt-2 text-sm leading-6 text-white/75">
                 Steer across three lanes. Gold orbs are alpha signals; red blocks are drawdown events.
@@ -136,8 +144,8 @@ export default function Game() {
           </div>
         )}
         {phase === "over" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/65 backdrop-blur-sm">
-            <div className="max-w-lg rounded-2xl border border-gold/40 bg-ink/95 p-7 text-white">
+          <div className="absolute inset-0 flex overflow-y-auto p-3 bg-black/65 backdrop-blur-sm">
+            <div className="m-auto max-w-lg rounded-2xl border border-gold/40 bg-ink/95 p-7 text-white">
               <p className="text-lg font-bold text-gold">Run debrief</p>
               <div className="mt-3 grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-lg bg-white/5 p-3"><p className="font-mono text-xl font-bold text-gold">{result.alpha}</p><p className="text-[11px] text-white/60">alpha</p></div>
